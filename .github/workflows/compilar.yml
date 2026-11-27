@@ -17,6 +17,10 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Guardar el número de compilación
+        shell: bash
+        run: echo "COMPILACION = ${GITHUB_RUN_NUMBER}" > sv241cc/_compilacion.py
+
       - name: Crear SV241ControlCenter.exe
         run: |
           python -m pip install --upgrade pip
