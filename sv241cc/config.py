@@ -19,6 +19,7 @@ NOMBRES_CANALES = ["DC1", "DC2", "DC3", "DC4", "DC5", "USB-C + USB 1/2", "USB 3/
 POR_DEFECTO = {
     "primer_inicio": True,
     "idioma": "es",              # "es" (por defecto) o "en"
+    "logo": "energia",           # "energia" (por defecto), "luna" u "observatorio"
     "puerto": "auto",            # "auto" (busca CH340), "COMxx" o "SIMULADOR"
     "baudios": 115200,
     "intervalo_s": 2,
@@ -155,6 +156,8 @@ def _normalizar(d: dict) -> dict:
     if m["eje"] not in ("x", "y", "z", "-x", "-y", "-z"):
         m["eje"] = "x"
     m["umbral_mg"] = max(5.0, min(2000.0, m["umbral_mg"]))
+    if d["logo"] not in ("energia", "luna", "observatorio"):
+        d["logo"] = "energia"
     u = d["ubicacion"]
     u["lat"] = max(-90.0, min(90.0, u["lat"]))
     u["lon"] = max(-180.0, min(180.0, u["lon"]))

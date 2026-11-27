@@ -1,3 +1,5 @@
+<p align="center"><img src="recursos/logo.png" width="128" alt="SV241 Control Center"></p>
+
 # SV241 Control Center
 
 [Español](README.md) · **English**
@@ -268,6 +270,7 @@ In Settings › About:
 - **New-version notice**: every 6 hours it checks GitHub for a newer build and shows a notice in
   the panel. It only works if the repository is public.
 - **Start with Windows**, **Close the program** and **Uninstall**.
+- **Logo**: choose between three designs (Power and star, Moon and bolt, Observatory); in night mode it turns red.
 
 ## Files and data
 

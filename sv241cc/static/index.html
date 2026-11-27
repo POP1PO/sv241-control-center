@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SV241 Control Center</title>
+<link rel="icon" id="favicon" type="image/svg+xml" href="logos/energia.svg">
 <style>
 :root{ color-scheme:dark;
   --bg:#0d1117; --card:#161c24; --borde:#2a3441; --texto:#e6edf3; --tenue:#9aa7b4;
@@ -81,6 +82,11 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;font-si
 .noche .mapa{filter:grayscale(1) brightness(.5) sepia(1) hue-rotate(-50deg) saturate(4)}
 .regla-auto{display:grid;grid-template-columns:2fr 1fr 2fr auto;gap:8px;align-items:end;margin-bottom:8px}
 @media (max-width:700px){.regla-auto{grid-template-columns:1fr 1fr}}
+.logo-app{display:block;flex:none}
+.noche .logo-app,.noche .logo-op img{filter:grayscale(1) sepia(1) hue-rotate(-50deg) saturate(5) brightness(.8)}
+.logos{display:flex;gap:12px;flex-wrap:wrap}
+.logo-op{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px;border:2px solid var(--borde);border-radius:12px;cursor:pointer;background:none;color:inherit;font:inherit;font-size:13px}
+.logo-op[aria-pressed="true"]{border-color:var(--acento)}
 .campo{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
 .campo label{font-weight:600;font-size:14px}
 .campo .ayuda{font-size:12px;color:var(--tenue)}
@@ -122,7 +128,7 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--acento);ou
 
 <header>
   <div class="fila" style="gap:14px">
-    <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" style="color:var(--acento)"><circle cx="12" cy="12" r="9"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><circle cx="12" cy="12" r="2.5"/></svg>
+    <img id="logoApp" src="logos/energia.svg" width="44" height="44" alt="" class="logo-app">
     <div><h1>SV241 Control Center</h1><p class="sub" id="subtitulo">SVBONY SV241 Pro</p></div>
   </div>
   <div class="fila">
@@ -409,6 +415,12 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--acento);ou
       <h2>Acerca de</h2>
       <div id="acerca"></div>
       <div class="fila" style="margin-top:14px"><button class="btn" type="button" id="ajAsistente">Volver a abrir el asistente de inicio</button></div>
+      <h2 style="margin-top:22px">Logo</h2>
+      <div class="logos" id="ajLogos">
+        <button type="button" class="logo-op" data-logo="energia"><img src="logos/energia.svg" width="64" height="64" alt="">Energía y estrella</button>
+        <button type="button" class="logo-op" data-logo="luna"><img src="logos/luna.svg" width="64" height="64" alt="">Luna y rayo</button>
+        <button type="button" class="logo-op" data-logo="observatorio"><img src="logos/observatorio.svg" width="64" height="64" alt="">Observatorio</button>
+      </div>
       <h2 style="margin-top:22px">Programa</h2>
       <div class="campo" id="filaInicio"><label class="check"><input type="checkbox" id="ajInicio"> Iniciar con Windows</label>
         <span class="ayuda">Arranca en segundo plano al iniciar sesión, sin abrir el navegador. N.I.N.A. lo encuentra listo.</span></div>
@@ -676,6 +688,7 @@ const EN_UI = {
   "Tienes la última versión.": "You have the latest version.",
   "Gráfica de movimiento": "Motion chart",
   "Mapa": "Map",
+  "Logo": "Logo", "Energía y estrella": "Power and star", "Luna y rayo": "Moon and bolt",
   "Idioma / Language": "Idioma / Language", "Ayuda": "Help",
   "Idioma del panel, de los sucesos y de los nombres en N.I.N.A.": "Language of the panel, the events and the names in N.I.N.A.",
   "Iniciar con Windows": "Start with Windows",
@@ -1075,6 +1088,7 @@ async function abrirAjustes(){
   $("ajBaudios").value = String(cfg.baudios); $("ajIntervalo").value = cfg.intervalo_s;
   pintarNombres("ajNombres", "aj", cfg.canales);
   cargarAjustesObservatorio();
+  logoElegido = cfg.logo || "energia"; ponerLogo(logoElegido);
   secEdit = JSON.parse(JSON.stringify(cfg.secuencias));
   $("ajSecInicio").checked = secEdit.encendido.al_iniciar; $("ajSecAlpaca").checked = secEdit.encendido.al_conectar_alpaca;
   pintarPasos("encendido"); pintarPasos("apagado");
@@ -1107,7 +1121,7 @@ $("ajNinaAhora").onclick = async () => {
   try { await $("ajGuardar").onclick(); const r = await api("/api/nina/abrir", {}); resultadoNina(true, r.mensaje); }
   catch(e){ resultadoNina(false, e.message); }
 };
-$("ajCancelar").onclick = () => { ponerIdioma(cfg.idioma || "es"); location.hash = "panel"; };
+$("ajCancelar").onclick = () => { ponerIdioma(cfg.idioma || "es"); logoElegido = cfg.logo || "energia"; ponerLogo(logoElegido); location.hash = "panel"; };
 $("ajAsistente").onclick = () => location.hash = "asistente";
 $("ajGuardar").onclick = async () => {
   const num = (id, def) => { const v = parseFloat($(id).value); return isNaN(v) ? def : v; };
@@ -1127,6 +1141,7 @@ $("ajGuardar").onclick = async () => {
     web: {puerto: Math.round(num("ajPuertoWeb", 8241)), solo_este_pc: $("ajWebLocal").checked, abrir_navegador: $("ajNavegador").checked},
     registro: {activo: $("ajRegistro").checked, intervalo_s: Math.round(num("ajRegIntervalo", 60)), dias_guardar: Math.round(num("ajRegDias", 30))},
     ...leerAjustesObservatorio(num),
+    logo: logoElegido,
   };
   try { const r = await api("/api/config", nuevo); cfg = r.config; ponerIdioma(cfg.idioma || "es");
         aviso(r.reiniciar_app ? "Guardado. Reinicia el programa para aplicar los cambios de N.I.N.A. y panel." : "Guardado."); }
@@ -1273,6 +1288,18 @@ function leerAjustesObservatorio(num){
   };
 }
 
+
+/* ---------- logo ---------- */
+let logoElegido = "energia";
+function ponerLogo(l){
+  if (!["energia", "luna", "observatorio"].includes(l)) l = "energia";
+  $("logoApp").src = "logos/" + l + ".svg"; $("favicon").href = "logos/" + l + ".svg";
+  document.querySelectorAll("#ajLogos [data-logo]").forEach(b => b.setAttribute("aria-pressed", b.dataset.logo === logoElegido));
+}
+$("ajLogos").addEventListener("click", ev => {
+  const b = ev.target.closest("[data-logo]"); if (!b) return;
+  logoElegido = b.dataset.logo; ponerLogo(logoElegido);
+});
 /* ---------- editor de secuencias ---------- */
 let secEdit = null;
 function nombreActual(i){
@@ -1464,6 +1491,7 @@ async function iniciar(){
   try { const r = await api("/api/config"); cfg = r.config; info = r.info; }
   catch(e){ aviso("No se puede contactar con el programa", true); return; }
   ponerIdioma(cfg.idioma || "es");
+  logoElegido = cfg.logo || "energia"; ponerLogo(logoElegido);
   $("pieInfo").textContent = "v" + info.version;
   enrutar();
   await refrescar(); pintarGrafica(); pintarEventos(); refrescarObservatorio();

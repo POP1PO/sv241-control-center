@@ -1,3 +1,5 @@
+<p align="center"><img src="recursos/logo.png" width="128" alt="SV241 Control Center"></p>
+
 # SV241 Control Center
 
 **Español** · [English](README.en.md)
@@ -273,6 +275,7 @@ En Ajustes › Acerca de:
 - **Aviso de versión nueva**: cada 6 horas mira en GitHub si hay una compilación más nueva y lo
   avisa en el panel. Solo funciona si el repositorio es público.
 - **Iniciar con Windows**, **Cerrar el programa** y **Desinstalar**.
+- **Logo**: elige entre tres diseños (Energía y estrella, Luna y rayo, Observatorio); en modo nocturno se vuelve rojo.
 
 ## Archivos y datos
 
