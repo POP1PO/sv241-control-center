@@ -247,7 +247,7 @@ class Servicio:
     # ------------------------------------------------------------ escritura
     def escritura_permitida(self) -> bool:
         dev = self.dev
-        return dev is not None and (dev.simulado or self.cfg["permitir_escritura_real"])
+        return dev is not None  # protocolo comprobado con un SV241 Pro real
 
     def _escribir(self, canal: int, valor: int, texto: str) -> None:
         dev = self.dev

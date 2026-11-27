@@ -89,13 +89,11 @@ ejemplo al final de la sesión.
 Con el SV241 real, las secuencias solo funcionan después de permitir las órdenes (ver el apartado
 siguiente).
 
-## Importante sobre el protocolo
+## Protocolo
 
-El protocolo se ha deducido del programa oficial de SVBONY y **aún no está confirmado** con la
-caja real. Por eso, con el SV241 real la aplicación arranca en **solo lectura**: lee el estado y
-los sensores, pero no enciende, apaga ni regula nada. Cuando `sv241_prueba.py` confirme el
-protocolo, se activan las órdenes en Ajustes › Conexión › «Permitir enviar órdenes al SV241 real».
-En el simulador las órdenes siempre funcionan.
+El protocolo se dedujo del programa oficial de SVBONY y está **comprobado con un SV241 Pro
+real**: lectura de sensores, encender, apagar y regular funcionan directamente, sin activar nada.
+`sv241_prueba.py` se conserva solo como herramienta de diagnóstico.
 
 Cierra N.I.N.A. (o desconecta en N.I.N.A. el driver ASCOM de SVBONY) y la app de SVBONY: el
 puerto COM solo lo puede usar un programa a la vez. Con esta aplicación, N.I.N.A. ya no usa el

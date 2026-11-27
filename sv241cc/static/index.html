@@ -130,7 +130,6 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--acento);ou
 <main id="vistaPanel" hidden>
   <div style="display:flex;flex-direction:column;gap:18px">
     <div class="aviso-banda" id="bandaSimulador" hidden>Modo simulador: los datos son de mentira. Elige el puerto del SV241 en Ajustes cuando la tengas conectada.</div>
-    <div class="aviso-banda" id="bandaEscritura" hidden>Solo lectura: las órdenes al SV241 real están bloqueadas hasta confirmar el protocolo. Se activan en Ajustes › Conexión.</div>
     <div class="aviso-banda" id="bandaError" hidden></div>
 
     <section class="sensores" aria-label="Sensores" id="sensores"></section>
@@ -259,8 +258,6 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--acento);ou
         <select id="ajBaudios"><option>9600</option><option>19200</option><option>38400</option><option>57600</option><option>115200</option></select>
         <span class="ayuda">El SV241 usa 115200.</span></div>
       <div class="campo"><label for="ajIntervalo">Leer la caja cada (segundos)</label><input type="number" id="ajIntervalo" min="1" max="60"></div>
-      <div class="campo"><label class="check"><input type="checkbox" id="ajEscritura"> Permitir enviar órdenes al SV241 real (encender, apagar, regular)</label>
-        <span class="ayuda" style="color:var(--aviso)">Actívalo solo cuando sv241_prueba.py haya confirmado el protocolo. En el simulador las órdenes siempre funcionan.</span></div>
     </div>
 
     <div data-seccion="salidas" hidden>
@@ -449,7 +446,7 @@ const EN_UI = {
   "Configuración guardada.": "Settings saved.",
   "Programa": "Program", "Autor": "Author", "Python": "Python", "pyserial": "pyserial", "Configuración": "Settings file",
   "Protocolo": "Protocol", "instalado": "installed", "NO instalado (solo simulador)": "NOT installed (simulator only)",
-  "Deducido del programa oficial; pendiente de confirmar": "Deduced from the official app; pending confirmation",
+  "Comprobado con un SV241 Pro real": "Tested with a real SV241 Pro",
   "Switch #0 · ID {id}": "Switch #0 · ID {id}",
   "¿Has confirmado el protocolo con sv241_prueba.py? Con esto el panel y N.I.N.A. podrán encender y apagar salidas del SV241 real.":
     "Have you confirmed the protocol with sv241_prueba.py? With this, the panel and N.I.N.A. will be able to turn outputs of the real SV241 on and off.",
@@ -700,7 +697,6 @@ const AYUDA = {
 "Reconectar": "Cierra y vuelve a abrir la conexión con el SV241 ahora mismo, sin reiniciar el programa.",
 "Baudios": "Velocidad de la comunicación con la caja. El SV241 usa 115200: no lo cambies salvo que sepas lo que haces.",
 "Intervalo": "Cada cuántos segundos se leen tensión, corriente y sensores. Menos segundos = datos más al día; 2 s va bien.",
-"Escritura": "Seguridad: mientras esté desmarcado, el programa solo lee la caja y no enciende ni apaga nada. Márcalo cuando se haya confirmado el protocolo.",
 "Nombres": "Pon qué tienes en cada salida (montura, cámara…). Esos nombres salen en el panel y en N.I.N.A. «Visible» oculta o muestra la salida en el panel.",
 "SecInicio": "Al arrancar el programa enciende las salidas una tras otra, con esperas, para que Windows detecte bien cada aparato.",
 "PasosEncendido": "Lista de pasos: qué salida, encender o apagar, y cuántos segundos esperar antes del siguiente. Las flechas cambian el orden.",
@@ -741,7 +737,6 @@ Object.assign(EN_UI, {
 "Cierra y vuelve a abrir la conexión con el SV241 ahora mismo, sin reiniciar el programa.": "Closes and reopens the connection with the SV241 right now, without restarting the program.",
 "Velocidad de la comunicación con la caja. El SV241 usa 115200: no lo cambies salvo que sepas lo que haces.": "Communication speed with the box. The SV241 uses 115200: don't change it unless you know what you're doing.",
 "Cada cuántos segundos se leen tensión, corriente y sensores. Menos segundos = datos más al día; 2 s va bien.": "How often voltage, current and sensors are read. Fewer seconds = fresher data; 2 s works well.",
-"Seguridad: mientras esté desmarcado, el programa solo lee la caja y no enciende ni apaga nada. Márcalo cuando se haya confirmado el protocolo.": "Safety: while unticked, the program only reads the box and never turns anything on or off. Tick it once the protocol is confirmed.",
 "Pon qué tienes en cada salida (montura, cámara…). Esos nombres salen en el panel y en N.I.N.A. «Visible» oculta o muestra la salida en el panel.": "Name what is on each output (mount, camera…). The names show in the panel and in N.I.N.A. “Visible” hides or shows the output in the panel.",
 "Al arrancar el programa enciende las salidas una tras otra, con esperas, para que Windows detecte bien cada aparato.": "When the program starts it turns the outputs on one after another, with waits, so Windows detects each device properly.",
 "Lista de pasos: qué salida, encender o apagar, y cuántos segundos esperar antes del siguiente. Las flechas cambian el orden.": "List of steps: which output, on or off, and how many seconds to wait before the next. The arrows change the order.",
@@ -855,7 +850,6 @@ async function abrirAjustes(){
   pintarPuertos("ajPuertos", "ajPuerto", cfg.puerto, r.pyserial);
   $("ajResultado").className = "resultado";
   $("ajBaudios").value = String(cfg.baudios); $("ajIntervalo").value = cfg.intervalo_s;
-  $("ajEscritura").checked = cfg.permitir_escritura_real;
   pintarNombres("ajNombres", "aj", cfg.canales);
   secEdit = JSON.parse(JSON.stringify(cfg.secuencias));
   $("ajSecInicio").checked = secEdit.encendido.al_iniciar; $("ajSecAlpaca").checked = secEdit.encendido.al_conectar_alpaca;
@@ -874,7 +868,7 @@ async function abrirAjustes(){
   $("ajCarpeta").textContent = info.carpeta_datos + "\\registros";
   $("acerca").innerHTML = [["Programa", info.app + " " + info.version], ["Autor", info.autor], ["Python", info.python],
     ["pyserial", info.pyserial ? "instalado" : "NO instalado (solo simulador)"], ["Configuración", info.carpeta_datos + "\\config.json"],
-    ["Protocolo", "Deducido del programa oficial; pendiente de confirmar"], ["Alpaca", "Switch #0 · ID " + cfg.alpaca.uuid]]
+    ["Protocolo", "Comprobado con un SV241 Pro real"], ["Alpaca", "Switch #0 · ID " + cfg.alpaca.uuid]]
     .map(([k,v]) => `<div class="diag"><span>${esc(k)}</span><span>${esc(v)}</span></div>`).join("");
 }
 $("ajRefrescar").onclick = async () => { const r = await cargarPuertos(); pintarPuertos("ajPuertos","ajPuerto", puertoElegido("ajPuerto"), r.pyserial); };
@@ -896,7 +890,7 @@ $("ajGuardar").onclick = async () => {
   const nuevo = {
     idioma: $("ajIdioma").value,
     puerto: puertoElegido("ajPuerto") || cfg.puerto, baudios: +$("ajBaudios").value,
-    intervalo_s: Math.round(num("ajIntervalo", 2)), permitir_escritura_real: $("ajEscritura").checked,
+    intervalo_s: Math.round(num("ajIntervalo", 2)),
     canales: leerNombres("aj"),
     secuencias: {encendido: {al_iniciar: $("ajSecInicio").checked, al_conectar_alpaca: $("ajSecAlpaca").checked, pasos: secEdit.encendido.pasos},
                  apagado: {pasos: secEdit.apagado.pasos}},
@@ -909,9 +903,6 @@ $("ajGuardar").onclick = async () => {
     web: {puerto: Math.round(num("ajPuertoWeb", 8241)), solo_este_pc: $("ajWebLocal").checked, abrir_navegador: $("ajNavegador").checked},
     registro: {activo: $("ajRegistro").checked, intervalo_s: Math.round(num("ajRegIntervalo", 60)), dias_guardar: Math.round(num("ajRegDias", 30))},
   };
-  if (nuevo.permitir_escritura_real && !cfg.permitir_escritura_real &&
-      !confirm(T("¿Has confirmado el protocolo con sv241_prueba.py? Con esto el panel y N.I.N.A. podrán encender y apagar salidas del SV241 real.")))
-    return;
   try { const r = await api("/api/config", nuevo); cfg = r.config; ponerIdioma(cfg.idioma || "es");
         aviso(r.reiniciar_app ? "Guardado. Reinicia el programa para aplicar los cambios de N.I.N.A. y panel." : "Guardado."); }
   catch(e){ aviso(e.message, true); }
@@ -974,7 +965,6 @@ function pintarPanel(e){
   const d = e.datos || {}, s = d.sensores || {}, conectado = e.estado_conexion === "conectado";
   const escribir = conectado && e.escritura_permitida;
   $("bandaSimulador").hidden = !e.simulado;
-  $("bandaEscritura").hidden = !(conectado && !e.simulado && !e.escritura_permitida);
   $("bandaError").hidden = e.estado_conexion !== "error"; $("bandaError").textContent = e.mensaje;
   $("subtitulo").textContent = "SVBONY SV241 Pro" + (e.descripcion ? " · " + e.descripcion : "");
 

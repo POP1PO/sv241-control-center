@@ -20,7 +20,7 @@ POR_DEFECTO = {
     "intervalo_s": 2,
     # Las ordenes (CMD 01) aun no estan confirmadas en la caja real:
     # hasta confirmarlas, con el SV241 real el panel solo LEE.
-    "permitir_escritura_real": False,
+    "permitir_escritura_real": True,  # ya no se usa: protocolo comprobado
     "canales": [
         {"nombre": "Montura", "visible": True},
         {"nombre": "Cámara principal", "visible": True},

@@ -1,7 +1,7 @@
 """Protocolo serie del SVBONY SV241 Pro.
 
 DEDUCIDO del programa oficial "SVBONY HUB CONTROL V1.5" (SerialControlApp.dll).
-NO es documentacion oficial y esta PENDIENTE DE CONFIRMAR con sv241_prueba.py.
+No es documentacion oficial, pero esta comprobado con un SV241 Pro real.
 
 Trama de orden (6 bytes):  24 06 CMD P1 P2 CHK
 CHK = suma de los 5 primeros bytes; si pasa de 255, modulo 255.
