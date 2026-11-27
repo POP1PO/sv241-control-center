@@ -69,6 +69,11 @@ input[type=range]{width:100%;height:32px;accent-color:var(--acento);cursor:point
 .leyenda i{display:inline-block;width:14px;height:3px;margin-right:6px;vertical-align:middle}
 footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;font-size:12px;color:var(--tenue)}
 /* formularios */
+.info{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;margin-left:6px;border-radius:50%;
+  border:1px solid var(--tenue);color:var(--tenue);font-size:11px;font-weight:700;cursor:help;vertical-align:middle;flex:none}
+.info:hover,.info:focus{color:var(--acento,#4cc2ff);border-color:var(--acento,#4cc2ff);outline:none}
+#burbuja{position:fixed;z-index:9999;max-width:320px;padding:8px 10px;border-radius:8px;background:var(--card);color:var(--texto);
+  border:1px solid var(--acento);font-size:13px;font-weight:400;line-height:1.4;box-shadow:0 6px 20px #0008;pointer-events:none}
 .campo{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
 .campo label{font-weight:600;font-size:14px}
 .campo .ayuda{font-size:12px;color:var(--tenue)}
@@ -486,7 +491,7 @@ const EN_UI = {
   "SVBONY SV241 Pro · {d}": "SVBONY SV241 Pro · {d}",
   "{m} · ahora mismo está abierto": "{m} · it is open right now",
   // --- idioma y programa (nuevo) ---
-  "Idioma / Language": "Idioma / Language",
+  "Idioma / Language": "Idioma / Language", "Ayuda": "Help",
   "Idioma del panel, de los sucesos y de los nombres en N.I.N.A.": "Language of the panel, the events and the names in N.I.N.A.",
   "Iniciar con Windows": "Start with Windows",
   "Arranca en segundo plano al iniciar sesión, sin abrir el navegador. N.I.N.A. lo encuentra listo.":
@@ -684,6 +689,128 @@ $("asisSiguiente").onclick = async () => {
     location.hash = "panel";
   } catch(e){ aviso(e.message, true); }
 };
+
+
+/* ---------- ayudas al pasar el ratón ---------- */
+const AYUDA = {
+"Idioma": "Idioma del panel, de los avisos y de los nombres que ve N.I.N.A. Los nombres de N.I.N.A. cambian al reiniciar el programa.",
+"Puertos": "Puerto USB (COM) donde está enchufado el SV241. «Automático» lo busca solo cada vez que arranca: es lo más cómodo si no tienes otros aparatos con chip CH340.",
+"Probar": "Abre el puerto elegido y comprueba que responde un SV241. Cierra antes N.I.N.A. y el programa de SVBONY.",
+"Refrescar": "Vuelve a buscar los puertos USB por si acabas de enchufar la caja.",
+"Reconectar": "Cierra y vuelve a abrir la conexión con el SV241 ahora mismo, sin reiniciar el programa.",
+"Baudios": "Velocidad de la comunicación con la caja. El SV241 usa 115200: no lo cambies salvo que sepas lo que haces.",
+"Intervalo": "Cada cuántos segundos se leen tensión, corriente y sensores. Menos segundos = datos más al día; 2 s va bien.",
+"Escritura": "Seguridad: mientras esté desmarcado, el programa solo lee la caja y no enciende ni apaga nada. Márcalo cuando se haya confirmado el protocolo.",
+"Nombres": "Pon qué tienes en cada salida (montura, cámara…). Esos nombres salen en el panel y en N.I.N.A. «Visible» oculta o muestra la salida en el panel.",
+"SecInicio": "Al arrancar el programa enciende las salidas una tras otra, con esperas, para que Windows detecte bien cada aparato.",
+"PasosEncendido": "Lista de pasos: qué salida, encender o apagar, y cuántos segundos esperar antes del siguiente. Las flechas cambian el orden.",
+"PasosApagado": "Pasos para apagar el equipo al acabar la sesión, por ejemplo primero la cámara y al final la montura.",
+"SecAlpaca": "Repite la secuencia de encendido cuando N.I.N.A. se conecta al Switch.",
+"CalCanal": "Salida PWM donde está enchufada la banda antirrocío que se controlará sola.",
+"CalMargen": "Cuántos grados por encima del punto de rocío quieres mantener la lente. 2–3 °C es lo habitual.",
+"CalGanancia": "Cuánta potencia se añade por cada grado que falta para llegar al objetivo. Más alto = reacciona más fuerte.",
+"CalMin": "Potencia que siempre tendrá la banda aunque no haga falta. 0 % = se apaga si no hay riesgo.",
+"CalMax": "Límite de potencia de la banda, para no gastar batería de más ni calentar demasiado.",
+"NinaAbrir": "Abre N.I.N.A. solo cuando el equipo ya está encendido, así encuentra la cámara y la montura a la primera.",
+"NinaRuta": "Dónde está NINA.exe. Normalmente C:\\Program Files\\N.I.N.A. - Nighttime Imaging 'N' Astronomy\\NINA.exe. Pulsa «Comprobar».",
+"NinaEspera": "Segundos que espera tras encender el equipo antes de abrir N.I.N.A., para que Windows reconozca los USB.",
+"NinaPerfil": "Si tienes varios perfiles en N.I.N.A., pega aquí el ID del que quieres usar. Vacío = el último usado.",
+"NinaSecuencia": "Archivo de secuencia avanzada de N.I.N.A. que se cargará al abrirlo (por ejemplo una que conecte todo el equipo).",
+"NinaEjecutar": "Además de cargar la secuencia, la pone en marcha sola.",
+"Alpaca": "Lo que permite a N.I.N.A. ver el SV241 como un «Interruptor». Déjalo marcado si usas N.I.N.A.",
+"PuertoAlpaca": "Puerto de red del Switch Alpaca. 11112 por defecto (el 11111 lo usa la PwrBox5). Solo cámbialo si choca con otro programa.",
+"Discovery": "Permite que N.I.N.A. encuentre el SV241 solo al pulsar buscar, sin escribir la dirección.",
+"AlpacaLocal": "Solo N.I.N.A. en este mismo PC podrá conectarse. Desmárcalo si N.I.N.A. está en otro ordenador.",
+"PuertoWeb": "Puerto del panel en el navegador: http://localhost:8241. Solo cámbialo si choca con otro programa.",
+"WebLocal": "Si está marcado, el panel solo se abre en este PC. Desmárcalo para verlo desde el móvil o la tablet en tu wifi.",
+"Red": "Permite abrir el panel desde el móvil o la tablet conectados a tu misma wifi.",
+"Navegador": "Abre el panel en el navegador cuando abres el programa a mano. Al arrancar con Windows nunca se abre.",
+"Registro": "Guarda tensiones, corrientes y temperaturas en un CSV por día, que se abre con Excel.",
+"RegIntervalo": "Cada cuántos segundos se escribe una línea en el registro.",
+"RegDias": "Los registros más antiguos se borran solos para no llenar el disco.",
+"Inicio": "Arranca el programa en segundo plano al iniciar sesión en Windows, sin abrir el navegador.",
+"Salir": "Cierra el programa del todo. El panel y N.I.N.A. dejarán de funcionar hasta que lo abras desde el menú Inicio.",
+"Desinstalar": "Quita el programa, el acceso del menú Inicio y el arranque con Windows. Tu configuración se guarda por si lo reinstalas.",
+"Asistente": "Vuelve a mostrar los tres pasos de la primera configuración."
+};
+Object.assign(EN_UI, {
+"Idioma del panel, de los avisos y de los nombres que ve N.I.N.A. Los nombres de N.I.N.A. cambian al reiniciar el programa.": "Language of the panel, the messages and the names N.I.N.A. sees. N.I.N.A. names change after restarting the program.",
+"Puerto USB (COM) donde está enchufado el SV241. «Automático» lo busca solo cada vez que arranca: es lo más cómodo si no tienes otros aparatos con chip CH340.": "USB (COM) port where the SV241 is plugged in. “Automatic” finds it by itself at every start: easiest if you have no other CH340 devices.",
+"Abre el puerto elegido y comprueba que responde un SV241. Cierra antes N.I.N.A. y el programa de SVBONY.": "Opens the chosen port and checks that an SV241 answers. Close N.I.N.A. and the SVBONY app first.",
+"Vuelve a buscar los puertos USB por si acabas de enchufar la caja.": "Searches the USB ports again in case you just plugged in the box.",
+"Cierra y vuelve a abrir la conexión con el SV241 ahora mismo, sin reiniciar el programa.": "Closes and reopens the connection with the SV241 right now, without restarting the program.",
+"Velocidad de la comunicación con la caja. El SV241 usa 115200: no lo cambies salvo que sepas lo que haces.": "Communication speed with the box. The SV241 uses 115200: don't change it unless you know what you're doing.",
+"Cada cuántos segundos se leen tensión, corriente y sensores. Menos segundos = datos más al día; 2 s va bien.": "How often voltage, current and sensors are read. Fewer seconds = fresher data; 2 s works well.",
+"Seguridad: mientras esté desmarcado, el programa solo lee la caja y no enciende ni apaga nada. Márcalo cuando se haya confirmado el protocolo.": "Safety: while unticked, the program only reads the box and never turns anything on or off. Tick it once the protocol is confirmed.",
+"Pon qué tienes en cada salida (montura, cámara…). Esos nombres salen en el panel y en N.I.N.A. «Visible» oculta o muestra la salida en el panel.": "Name what is on each output (mount, camera…). The names show in the panel and in N.I.N.A. “Visible” hides or shows the output in the panel.",
+"Al arrancar el programa enciende las salidas una tras otra, con esperas, para que Windows detecte bien cada aparato.": "When the program starts it turns the outputs on one after another, with waits, so Windows detects each device properly.",
+"Lista de pasos: qué salida, encender o apagar, y cuántos segundos esperar antes del siguiente. Las flechas cambian el orden.": "List of steps: which output, on or off, and how many seconds to wait before the next. The arrows change the order.",
+"Pasos para apagar el equipo al acabar la sesión, por ejemplo primero la cámara y al final la montura.": "Steps to power down at the end of the session, for example camera first and mount last.",
+"Repite la secuencia de encendido cuando N.I.N.A. se conecta al Switch.": "Repeats the power-on sequence when N.I.N.A. connects to the Switch.",
+"Salida PWM donde está enchufada la banda antirrocío que se controlará sola.": "PWM output where the dew heater band that will be controlled automatically is plugged in.",
+"Cuántos grados por encima del punto de rocío quieres mantener la lente. 2–3 °C es lo habitual.": "How many degrees above the dew point you want to keep the lens. 2–3 °C is typical.",
+"Cuánta potencia se añade por cada grado que falta para llegar al objetivo. Más alto = reacciona más fuerte.": "How much power is added per degree missing to reach the target. Higher = reacts more strongly.",
+"Potencia que siempre tendrá la banda aunque no haga falta. 0 % = se apaga si no hay riesgo.": "Power the band always gets even when not needed. 0 % = turns off when there's no risk.",
+"Límite de potencia de la banda, para no gastar batería de más ni calentar demasiado.": "Power limit of the band, to avoid draining the battery or overheating.",
+"Abre N.I.N.A. solo cuando el equipo ya está encendido, así encuentra la cámara y la montura a la primera.": "Opens N.I.N.A. only once the equipment is powered, so it finds the camera and mount first time.",
+"Dónde está NINA.exe. Normalmente C:\\Program Files\\N.I.N.A. - Nighttime Imaging 'N' Astronomy\\NINA.exe. Pulsa «Comprobar».": "Where NINA.exe is. Usually C:\\Program Files\\N.I.N.A. - Nighttime Imaging 'N' Astronomy\\NINA.exe. Press “Check”.",
+"Segundos que espera tras encender el equipo antes de abrir N.I.N.A., para que Windows reconozca los USB.": "Seconds to wait after powering the equipment before opening N.I.N.A., so Windows recognises the USB devices.",
+"Si tienes varios perfiles en N.I.N.A., pega aquí el ID del que quieres usar. Vacío = el último usado.": "If you have several N.I.N.A. profiles, paste the ID of the one to use. Empty = the last used.",
+"Archivo de secuencia avanzada de N.I.N.A. que se cargará al abrirlo (por ejemplo una que conecte todo el equipo).": "N.I.N.A. advanced sequence file loaded when it opens (for example one that connects all the equipment).",
+"Además de cargar la secuencia, la pone en marcha sola.": "Besides loading the sequence, starts it automatically.",
+"Lo que permite a N.I.N.A. ver el SV241 como un «Interruptor». Déjalo marcado si usas N.I.N.A.": "What lets N.I.N.A. see the SV241 as a “Switch”. Keep it ticked if you use N.I.N.A.",
+"Puerto de red del Switch Alpaca. 11112 por defecto (el 11111 lo usa la PwrBox5). Solo cámbialo si choca con otro programa.": "Network port of the Alpaca Switch. 11112 by default (11111 is used by the PwrBox5). Only change it if it clashes with another program.",
+"Permite que N.I.N.A. encuentre el SV241 solo al pulsar buscar, sin escribir la dirección.": "Lets N.I.N.A. find the SV241 by itself when you press search, without typing the address.",
+"Solo N.I.N.A. en este mismo PC podrá conectarse. Desmárcalo si N.I.N.A. está en otro ordenador.": "Only N.I.N.A. on this same PC can connect. Untick it if N.I.N.A. runs on another computer.",
+"Puerto del panel en el navegador: http://localhost:8241. Solo cámbialo si choca con otro programa.": "Port of the panel in the browser: http://localhost:8241. Only change it if it clashes with another program.",
+"Si está marcado, el panel solo se abre en este PC. Desmárcalo para verlo desde el móvil o la tablet en tu wifi.": "If ticked, the panel only opens on this PC. Untick it to view it from a phone or tablet on your Wi-Fi.",
+"Permite abrir el panel desde el móvil o la tablet conectados a tu misma wifi.": "Lets you open the panel from a phone or tablet on the same Wi-Fi.",
+"Abre el panel en el navegador cuando abres el programa a mano. Al arrancar con Windows nunca se abre.": "Opens the panel in the browser when you open the program by hand. It never opens when starting with Windows.",
+"Guarda tensiones, corrientes y temperaturas en un CSV por día, que se abre con Excel.": "Saves voltages, currents and temperatures to one CSV per day, which opens in Excel.",
+"Cada cuántos segundos se escribe una línea en el registro.": "How often a line is written to the log.",
+"Los registros más antiguos se borran solos para no llenar el disco.": "Older logs are deleted automatically so the disk doesn't fill up.",
+"Arranca el programa en segundo plano al iniciar sesión en Windows, sin abrir el navegador.": "Starts the program in the background when you sign in to Windows, without opening the browser.",
+"Cierra el programa del todo. El panel y N.I.N.A. dejarán de funcionar hasta que lo abras desde el menú Inicio.": "Closes the program completely. The panel and N.I.N.A. stop working until you open it from the Start menu.",
+"Quita el programa, el acceso del menú Inicio y el arranque con Windows. Tu configuración se guarda por si lo reinstalas.": "Removes the program, the Start menu shortcut and Windows startup. Your settings are kept in case you reinstall.",
+"Vuelve a mostrar los tres pasos de la primera configuración.": "Shows the three first-setup steps again."
+});
+const burbuja = document.createElement("div"); burbuja.id = "burbuja"; burbuja.hidden = true; document.body.appendChild(burbuja);
+function verBurbuja(ic){
+  burbuja.textContent = T(ic.dataset.ayuda); burbuja.hidden = false;
+  const r = ic.getBoundingClientRect(), b = burbuja.getBoundingClientRect();
+  let x = Math.min(r.left, innerWidth - b.width - 8), y = r.bottom + 6;
+  if (y + b.height > innerHeight - 8) y = r.top - b.height - 6;
+  burbuja.style.left = Math.max(8, x) + "px"; burbuja.style.top = y + "px";
+}
+function ponerAyudas(){
+  for (const [clave, texto] of Object.entries(AYUDA)){
+    for (const pre of ["aj", "asis"]){
+      const el = document.getElementById(pre + clave); if (!el) continue;
+      if (el.tagName === "BUTTON"){
+        if (el.dataset.ayuda) continue;
+        el.dataset.ayuda = texto;
+        el.addEventListener("mouseenter", () => verBurbuja(el));
+        el.addEventListener("mouseleave", () => burbuja.hidden = true);
+        el.addEventListener("blur", () => burbuja.hidden = true);
+        continue;
+      }
+      const campo = el.closest(".campo") || el.parentElement;
+      const sitio = (campo && campo.querySelector("label")) || el;
+      if (sitio.querySelector(".info") || (sitio.nextElementSibling && sitio.nextElementSibling.classList?.contains("info"))) continue;
+      const ic = document.createElement("span"); ic.className = "info"; ic.textContent = "?"; ic.tabIndex = 0; ic.dataset.ayuda = texto;
+      ic.setAttribute("role", "img"); ic.setAttribute("aria-label", "Ayuda");
+      if (sitio.tagName === "LABEL" || sitio.tagName === "H2") sitio.appendChild(ic);
+      else sitio.insertAdjacentElement("afterend", ic);
+      ic.addEventListener("mouseenter", () => verBurbuja(ic));
+      ic.addEventListener("focus", () => verBurbuja(ic));
+      ic.addEventListener("click", ev => { ev.preventDefault(); ev.stopPropagation(); burbuja.hidden ? verBurbuja(ic) : burbuja.hidden = true; });
+      ic.addEventListener("mouseleave", () => burbuja.hidden = true);
+      ic.addEventListener("blur", () => burbuja.hidden = true);
+    }
+  }
+}
+addEventListener("scroll", () => burbuja.hidden = true, true);
+ponerAyudas();
 
 /* ---------- idioma y programa ---------- */
 $("asisIdioma").onchange = () => ponerIdioma($("asisIdioma").value);
