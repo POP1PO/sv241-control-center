@@ -1,0 +1,994 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SV241 Control Center</title>
+<style>
+:root{ color-scheme:dark;
+  --bg:#0d1117; --card:#161c24; --borde:#2a3441; --texto:#e6edf3; --tenue:#9aa7b4;
+  --acento:#4cc2ff; --acento-txt:#0d1117; --aviso:#ff9f43; --error:#ff6b6b; --ok:#3fd17a;
+  --on-bg:#16283a; --pista:#3a4553; --lente:#c9b3ff;
+}
+html.noche{
+  --bg:#0a0000; --card:#170505; --borde:#3a1010; --texto:#ff8a80; --tenue:#d9645a;
+  --acento:#ff5a4f; --acento-txt:#0a0000; --aviso:#ffb199; --error:#ff3b30; --ok:#ff5a4f;
+  --on-bg:#220707; --pista:#4a1616; --lente:#ff8a80;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--texto);font:15px/1.4 "Segoe UI",system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}
+.envoltura{max-width:1360px;margin:0 auto;padding:20px;display:flex;flex-direction:column;gap:18px}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+h1{margin:0;font-size:24px;font-weight:700}
+h2{margin:0 0 12px;font-size:17px;font-weight:600}
+h3{margin:16px 0 8px;font-size:15px}
+.sub{margin:2px 0 0;font-size:13px;color:var(--tenue)}
+.fila{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.pastilla{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:999px;background:var(--card);border:1px solid var(--borde);font-size:13px}
+.punto{width:9px;height:9px;border-radius:50%;background:var(--tenue);flex:none}
+.punto.ok{background:var(--ok)}.punto.aviso{background:var(--aviso)}.punto.error{background:var(--error)}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--borde);background:transparent;cursor:pointer;font-weight:600}
+.btn:hover{border-color:var(--acento)}
+.btn.prim{background:var(--acento);color:var(--acento-txt);border-color:var(--acento)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.tarjeta{background:var(--card);border:1px solid var(--borde);border-radius:14px;padding:16px 18px}
+.aviso-banda{border-radius:12px;padding:12px 16px;border:1px solid var(--aviso);color:var(--aviso);background:transparent;font-size:14px}
+.sensores{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.sensor .et{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--tenue)}
+.sensor .val{font-size:30px;font-weight:600;line-height:1.15}
+.sensor .val small{font-size:15px;color:var(--tenue);font-weight:500}
+.sensor .nota{font-size:12px;color:var(--tenue)}
+.sensor .nota.aviso{color:var(--aviso)}
+.columnas{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start}
+.col-ancha{flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:18px}
+.col-estrecha{flex:1 1 330px;min-width:0;display:flex;flex-direction:column;gap:18px}
+.salidas{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+.salida{border:1px solid var(--borde);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.salida.on{background:var(--on-bg);border-color:var(--acento)}
+.salida .cab{display:flex;justify-content:space-between;font-size:12px;color:var(--tenue)}
+.salida .nom{font-size:16px;font-weight:600}
+.salida .pie{display:flex;justify-content:space-between;align-items:center}
+.interruptor{width:72px;height:44px;border-radius:999px;border:0;padding:4px;background:var(--pista);cursor:pointer;display:flex;justify-content:flex-start;flex:none}
+.interruptor[aria-pressed="true"]{background:var(--acento);justify-content:flex-end}
+.interruptor span{width:36px;height:36px;border-radius:50%;background:#fff;display:block}
+html.noche .interruptor span{background:#ff8a80}
+html.noche .interruptor[aria-pressed="true"] span{background:#2a0606}
+.interruptor:disabled{opacity:.45;cursor:not-allowed}
+.regla{display:flex;flex-direction:column;gap:6px;margin-bottom:18px}
+.regla .cab{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.regla label{font-weight:600;font-size:14px}
+.regla .num{font-size:18px;font-weight:600}
+.regla .nota{font-size:12px;color:var(--tenue)}
+input[type=range]{width:100%;height:32px;accent-color:var(--acento);cursor:pointer}
+.diag{display:flex;justify-content:space-between;gap:12px;font-size:14px;padding:6px 0;border-bottom:1px solid var(--borde)}
+.diag span:first-child{color:var(--tenue)}
+.eventos{max-height:220px;overflow:auto;font-size:13px;display:flex;flex-direction:column;gap:4px}
+.eventos .error{color:var(--error)}.eventos .aviso{color:var(--aviso)}
+.leyenda{display:flex;gap:14px;font-size:13px;color:var(--tenue);flex-wrap:wrap}
+.leyenda i{display:inline-block;width:14px;height:3px;margin-right:6px;vertical-align:middle}
+footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;font-size:12px;color:var(--tenue)}
+/* formularios */
+.campo{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+.campo label{font-weight:600;font-size:14px}
+.campo .ayuda{font-size:12px;color:var(--tenue)}
+input[type=text],input[type=number],select{min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--borde);background:var(--bg)}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--acento);outline-offset:2px}
+.check{display:flex;align-items:center;gap:10px;min-height:44px;font-size:14px;cursor:pointer}
+.check input{width:20px;height:20px;accent-color:var(--acento)}
+.lista-puertos{display:flex;flex-direction:column;gap:8px;margin:8px 0 14px}
+.opcion-puerto{display:flex;align-items:center;gap:12px;padding:10px 14px;border:1px solid var(--borde);border-radius:10px;cursor:pointer;min-height:52px}
+.opcion-puerto:has(input:checked){border-color:var(--acento);background:var(--on-bg)}
+.opcion-puerto input{width:20px;height:20px;accent-color:var(--acento)}
+.opcion-puerto small{color:var(--tenue);display:block}
+.etiqueta{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;border:1px solid var(--acento);color:var(--acento);margin-left:auto}
+.resultado{font-size:14px;padding:10px 14px;border-radius:10px;border:1px solid var(--borde);display:none}
+.resultado.ok{display:block;border-color:var(--ok);color:var(--ok)}
+.resultado.mal{display:block;border-color:var(--error);color:var(--error)}
+.rejilla-nombres{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:4px 16px}
+.nombre-canal{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end}
+.nombre-canal .campo{margin-bottom:8px}
+.pasos{display:flex;gap:8px;font-size:13px;color:var(--tenue);flex-wrap:wrap}
+.pasos span.act{color:var(--acento);font-weight:700}
+.secciones{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.secciones button[aria-current="true"]{background:var(--acento);color:var(--acento-txt);border-color:var(--acento)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--card);border:1px solid var(--borde);padding:12px 18px;border-radius:12px;max-width:90vw;display:none;z-index:9}
+.toast.vis{display:block}.toast.error{border-color:var(--error);color:var(--error)}
+.paso{display:grid;grid-template-columns:2.2fr 1.4fr 1fr auto;gap:8px;align-items:end;padding:10px 0;border-bottom:1px solid var(--borde)}
+.paso .campo{margin:0}
+.paso .num-paso{font-size:12px;color:var(--tenue)}
+.btn-mini{min-width:44px;min-height:44px;border-radius:10px;border:1px solid var(--borde);background:transparent;cursor:pointer;font-weight:700}
+.btn-mini:hover{border-color:var(--acento)}
+.paso > *{min-width:0}.paso select,.paso input{width:100%}
+@media (max-width:700px){.paso{grid-template-columns:1fr 1fr}.paso > .campo:first-child,.paso .acciones{grid-column:1/-1}}
+[hidden]{display:none!important}
+@media (max-width:600px){.envoltura{padding:12px}h1{font-size:20px}.sensor .val{font-size:26px}}
+</style>
+</head>
+<body>
+<div class="envoltura">
+
+<header>
+  <div class="fila" style="gap:14px">
+    <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" style="color:var(--acento)"><circle cx="12" cy="12" r="9"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><circle cx="12" cy="12" r="2.5"/></svg>
+    <div><h1>SV241 Control Center</h1><p class="sub" id="subtitulo">SVBONY SV241 Pro</p></div>
+  </div>
+  <div class="fila">
+    <span class="pastilla"><span class="punto" id="pConexion"></span><span id="tConexion">Iniciando…</span></span>
+    <span class="pastilla" id="pastillaAlpaca"><span class="punto" id="pAlpaca"></span><span id="tAlpaca">Alpaca</span></span>
+    <button class="btn" id="btnNoche" type="button" aria-pressed="false">Modo nocturno</button>
+    <button class="btn" id="btnVista" type="button">Ajustes</button>
+  </div>
+</header>
+
+<!-- ===================== PANEL ===================== -->
+<main id="vistaPanel" hidden>
+  <div style="display:flex;flex-direction:column;gap:18px">
+    <div class="aviso-banda" id="bandaSimulador" hidden>Modo simulador: los datos son de mentira. Elige el puerto del SV241 en Ajustes cuando la tengas conectada.</div>
+    <div class="aviso-banda" id="bandaEscritura" hidden>Solo lectura: las órdenes al SV241 real están bloqueadas hasta confirmar el protocolo. Se activan en Ajustes › Conexión.</div>
+    <div class="aviso-banda" id="bandaError" hidden></div>
+
+    <section class="sensores" aria-label="Sensores" id="sensores"></section>
+
+    <div class="columnas">
+      <div class="col-ancha">
+        <section class="tarjeta" aria-label="Salidas">
+          <div class="fila" style="justify-content:space-between;margin-bottom:12px">
+            <h2 style="margin:0">Salidas</h2>
+            <div class="fila">
+              <button class="btn" type="button" id="btnTodoOn">Encender todo</button>
+              <button class="btn" type="button" id="btnTodoOff">Apagar todo</button>
+            </div>
+          </div>
+          <div class="salidas" id="salidas"></div>
+        </section>
+        <section class="tarjeta" aria-label="Historial">
+          <div class="fila" style="justify-content:space-between;margin-bottom:8px">
+            <h2 style="margin:0">Historial</h2>
+            <div class="fila">
+              <div class="leyenda"><span><i style="background:var(--acento)"></i>Ambiente</span><span><i style="background:var(--aviso)"></i>Punto de rocío</span><span><i style="background:var(--lente)"></i>Lente</span></div>
+              <select id="selMinutos" aria-label="Periodo del historial">
+                <option value="15">15 min</option><option value="60" selected>1 h</option>
+              </select>
+            </div>
+          </div>
+          <svg id="grafica" viewBox="0 0 600 180" width="100%" height="200" preserveAspectRatio="none" role="img" aria-label="Gráfica de temperaturas"></svg>
+          <div class="fila" style="justify-content:space-between;font-size:12px;color:var(--tenue)"><span id="ejeMax"></span><span id="ejeMin"></span></div>
+        </section>
+      </div>
+
+      <div class="col-estrecha">
+        <section class="tarjeta" aria-label="Secuencias">
+          <h2>Secuencias</h2>
+          <div class="fila">
+            <button class="btn prim" type="button" id="btnSecOn">Encender en orden</button>
+            <button class="btn" type="button" id="btnSecOff">Apagar en orden</button>
+            <button class="btn" type="button" id="btnSecCancelar" hidden>Cancelar</button>
+          </div>
+          <p class="sub" id="notaSec" style="margin-top:10px"></p>
+        </section>
+        <section class="tarjeta" aria-label="Regulables">
+          <h2>Regulables</h2>
+          <div id="regulables"></div>
+          <div class="regla" style="margin-bottom:0">
+            <div class="cab"><span style="font-weight:600;font-size:14px">Calentador automático</span>
+              <button class="interruptor" type="button" id="btnAuto" aria-pressed="false" aria-label="Calentador automático"><span></span></button></div>
+            <span class="nota" id="notaAuto"></span>
+          </div>
+        </section>
+        <section class="tarjeta" aria-label="Diagnóstico">
+          <h2>Diagnóstico</h2>
+          <div id="diag"></div>
+          <h3>Sucesos</h3>
+          <div class="eventos" id="eventos"></div>
+        </section>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- ===================== ASISTENTE (primer inicio) ===================== -->
+<main id="vistaAsistente" hidden>
+  <section class="tarjeta" style="max-width:820px;margin:0 auto">
+    <div class="pasos" id="pasos"><span data-p="1">1 · Puerto COM</span><span>›</span><span data-p="2">2 · Nombres de las salidas</span><span>›</span><span data-p="3">3 · N.I.N.A. y panel</span></div>
+
+    <div data-paso="1">
+      <div class="campo" style="margin-top:14px;max-width:320px"><label for="asisIdioma">Idioma / Language</label>
+        <select id="asisIdioma"><option value="es">Español</option><option value="en">English</option></select></div>
+      <h2 style="margin-top:14px">¿Dónde está conectado el SV241?</h2>
+      <p class="sub">El SV241 usa un chip CH340. Si está enchufado, aparecerá marcado. Cierra N.I.N.A., el driver ASCOM de SVBONY y su programa antes de probar: el puerto solo lo puede usar un programa a la vez.</p>
+      <div class="lista-puertos" id="asisPuertos"></div>
+      <div class="fila"><button class="btn" type="button" id="asisRefrescar">Volver a buscar puertos</button><button class="btn" type="button" id="asisProbar">Probar puerto elegido</button></div>
+      <p class="resultado" id="asisResultado" style="margin-top:12px"></p>
+    </div>
+
+    <div data-paso="2" hidden>
+      <h2 style="margin-top:14px">¿Qué tienes en cada salida?</h2>
+      <p class="sub">Estos nombres se ven en el panel y en N.I.N.A. Desmarca «Visible» para ocultar en el panel las salidas que no uses.</p>
+      <div class="rejilla-nombres" id="asisNombres" style="margin-top:12px"></div>
+    </div>
+
+    <div data-paso="3" hidden>
+      <h2 style="margin-top:14px">Conexión con N.I.N.A. y acceso al panel</h2>
+      <div class="campo"><label class="check"><input type="checkbox" id="asisSecInicio"> Encender las salidas en orden al arrancar el programa (USB, luego montura y cámara)</label>
+        <span class="ayuda">El orden y las esperas se cambian en Ajustes › Secuencias.</span></div>
+      <div class="campo"><label class="check"><input type="checkbox" id="asisNina"> Abrir N.I.N.A. automáticamente cuando el equipo ya esté encendido</label>
+        <span class="ayuda">La ruta de N.I.N.A., el perfil y la secuencia de conexión se configuran en Ajustes › N.I.N.A. y panel.</span></div>
+      <div class="campo"><label class="check"><input type="checkbox" id="asisAlpaca"> Activar el Switch Alpaca para N.I.N.A.</label>
+        <span class="ayuda">En N.I.N.A.: Equipo › Interruptor › busca dispositivos Alpaca y elige «SV241 Pro». No hace falta wifi: funciona en el mismo PC.</span></div>
+      <div class="campo"><label for="asisPuertoAlpaca">Puerto Alpaca</label><input type="number" id="asisPuertoAlpaca" min="1024" max="65535"></div>
+      <div class="campo"><label class="check"><input type="checkbox" id="asisRed"> Permitir abrir el panel desde el móvil o la tablet (misma red)</label>
+        <span class="ayuda">Si lo desmarcas, el panel solo se abre en este PC (o por escritorio remoto).</span></div>
+      <div class="campo"><label for="asisPuertoWeb">Puerto del panel web</label><input type="number" id="asisPuertoWeb" min="1024" max="65535"></div>
+    </div>
+
+    <div class="fila" style="justify-content:space-between;margin-top:18px">
+      <button class="btn" type="button" id="asisAtras">Atrás</button>
+      <button class="btn prim" type="button" id="asisSiguiente">Siguiente</button>
+    </div>
+  </section>
+</main>
+
+<!-- ===================== AJUSTES ===================== -->
+<main id="vistaAjustes" hidden>
+  <section class="tarjeta">
+    <div class="secciones" role="tablist" id="secciones">
+      <button class="btn" type="button" data-sec="conexion">Conexión</button>
+      <button class="btn" type="button" data-sec="salidas">Salidas</button>
+      <button class="btn" type="button" data-sec="secuencias">Secuencias</button>
+      <button class="btn" type="button" data-sec="calentador">Calentador</button>
+      <button class="btn" type="button" data-sec="servidores">N.I.N.A. y panel</button>
+      <button class="btn" type="button" data-sec="registro">Registro</button>
+      <button class="btn" type="button" data-sec="acerca">Acerca de</button>
+    </div>
+
+    <div data-seccion="conexion">
+      <div class="campo" style="max-width:320px"><label for="ajIdioma">Idioma / Language</label>
+        <select id="ajIdioma"><option value="es">Español</option><option value="en">English</option></select>
+        <span class="ayuda">Idioma del panel, de los sucesos y de los nombres en N.I.N.A.</span></div>
+      <h2>Puerto COM</h2>
+      <div class="lista-puertos" id="ajPuertos"></div>
+      <div class="fila"><button class="btn" type="button" id="ajRefrescar">Volver a buscar puertos</button><button class="btn" type="button" id="ajProbar">Probar puerto elegido</button><button class="btn" type="button" id="ajReconectar">Reconectar ahora</button></div>
+      <p class="resultado" id="ajResultado" style="margin-top:12px"></p>
+      <div class="campo" style="margin-top:14px"><label for="ajBaudios">Velocidad (baudios)</label>
+        <select id="ajBaudios"><option>9600</option><option>19200</option><option>38400</option><option>57600</option><option>115200</option></select>
+        <span class="ayuda">El SV241 usa 115200.</span></div>
+      <div class="campo"><label for="ajIntervalo">Leer la caja cada (segundos)</label><input type="number" id="ajIntervalo" min="1" max="60"></div>
+      <div class="campo"><label class="check"><input type="checkbox" id="ajEscritura"> Permitir enviar órdenes al SV241 real (encender, apagar, regular)</label>
+        <span class="ayuda" style="color:var(--aviso)">Actívalo solo cuando sv241_prueba.py haya confirmado el protocolo. En el simulador las órdenes siempre funcionan.</span></div>
+    </div>
+
+    <div data-seccion="salidas" hidden>
+      <h2>Nombres de las salidas</h2>
+      <div class="rejilla-nombres" id="ajNombres"></div>
+    </div>
+
+    <div data-seccion="secuencias" hidden>
+      <h2>Secuencia de encendido</h2>
+      <div class="campo"><label class="check"><input type="checkbox" id="ajSecInicio"> Ejecutarla al arrancar el programa (cuando conecte con el SV241)</label>
+        <span class="ayuda">Si el programa arranca con Windows, el equipo queda alimentado antes de que N.I.N.A. termine de cargar.</span></div>
+      <div class="campo"><label class="check"><input type="checkbox" id="ajSecAlpaca"> Ejecutarla también cuando N.I.N.A. conecte el Switch Alpaca</label></div>
+      <div id="ajPasosEncendido"></div>
+      <button class="btn" type="button" data-anadir="encendido" style="margin-top:10px">Añadir paso</button>
+      <h2 style="margin-top:24px">Secuencia de apagado</h2>
+      <p class="sub">Para el final de la sesión. También se puede lanzar desde N.I.N.A. (interruptor «Secuencia de apagado»).</p>
+      <div id="ajPasosApagado"></div>
+      <button class="btn" type="button" data-anadir="apagado" style="margin-top:10px">Añadir paso</button>
+    </div>
+
+    <div data-seccion="calentador" hidden>
+      <h2>Calentador automático por punto de rocío</h2>
+      <p class="sub">Mantiene la lente por encima del punto de rocío más el margen. Usa la sonda de la lente; si no hay lectura, la temperatura ambiente.</p>
+      <div class="campo" style="margin-top:12px"><label for="ajCalCanal">Salida que controla</label><select id="ajCalCanal"><option value="8">PWM1</option><option value="9">PWM2</option></select></div>
+      <div class="campo"><label for="ajCalMargen">Margen sobre el punto de rocío (°C)</label><input type="number" id="ajCalMargen" step="0.5" min="0" max="15"></div>
+      <div class="campo"><label for="ajCalGanancia">Potencia por cada grado que falte (%/°C)</label><input type="number" id="ajCalGanancia" step="1" min="1" max="100"></div>
+      <div class="campo"><label for="ajCalMin">Potencia mínima (%)</label><input type="number" id="ajCalMin" min="0" max="100"></div>
+      <div class="campo"><label for="ajCalMax">Potencia máxima (%)</label><input type="number" id="ajCalMax" min="0" max="100"></div>
+    </div>
+
+    <div data-seccion="servidores" hidden>
+      <h2>Abrir N.I.N.A. automáticamente</h2>
+      <p class="sub">Al arrancar el programa: espera a que termine la secuencia de encendido y abre N.I.N.A. Si el SV241 no conecta, lo abre igualmente pasados unos minutos.</p>
+      <div class="campo" style="margin-top:12px"><label class="check"><input type="checkbox" id="ajNinaAbrir"> Abrir N.I.N.A. cuando el equipo esté encendido</label></div>
+      <div class="campo"><label for="ajNinaRuta">Ruta de NINA.exe</label><input type="text" id="ajNinaRuta"></div>
+      <div class="campo"><label for="ajNinaEspera">Esperar antes de abrirlo (segundos tras encender el equipo)</label><input type="number" id="ajNinaEspera" min="0" max="600">
+        <span class="ayuda">Tiempo para que Windows detecte la cámara, el enfocador y la montura.</span></div>
+      <div class="campo"><label for="ajNinaPerfil">ID del perfil (opcional)</label><input type="text" id="ajNinaPerfil" placeholder="Vacío = el perfil de siempre">
+        <span class="ayuda">Está en N.I.N.A. › Opciones › General.</span></div>
+      <div class="campo"><label for="ajNinaSecuencia">Archivo de secuencia (opcional)</label><input type="text" id="ajNinaSecuencia" placeholder="C:\Users\...\conectar_equipo.json">
+        <span class="ayuda">Una secuencia avanzada guardada en N.I.N.A. que conecte el equipo.</span></div>
+      <div class="campo"><label class="check"><input type="checkbox" id="ajNinaEjecutar"> Iniciar esa secuencia automáticamente al abrir N.I.N.A.</label></div>
+      <div class="fila"><button class="btn" type="button" id="ajNinaComprobar">Comprobar</button><button class="btn" type="button" id="ajNinaAhora">Abrir N.I.N.A. ahora</button></div>
+      <p class="resultado" id="ajNinaResultado" style="margin-top:12px"></p>
+      <h2 style="margin-top:22px">Switch Alpaca (N.I.N.A.)</h2>
+      <div class="campo"><label class="check"><input type="checkbox" id="ajAlpaca"> Activar el Switch Alpaca</label></div>
+      <div class="campo"><label for="ajPuertoAlpaca">Puerto Alpaca</label><input type="number" id="ajPuertoAlpaca" min="1024" max="65535"></div>
+      <div class="campo"><label class="check"><input type="checkbox" id="ajDiscovery"> Responder a la búsqueda automática (Alpaca discovery, UDP 32227)</label></div>
+      <div class="campo"><label class="check"><input type="checkbox" id="ajAlpacaLocal"> Alpaca solo para este PC</label></div>
+      <h2 style="margin-top:18px">Panel web</h2>
+      <div class="campo"><label for="ajPuertoWeb">Puerto del panel</label><input type="number" id="ajPuertoWeb" min="1024" max="65535"></div>
+      <div class="campo"><label class="check"><input type="checkbox" id="ajWebLocal"> Panel solo para este PC (no accesible desde el móvil)</label></div>
+      <div class="campo"><label class="check"><input type="checkbox" id="ajNavegador"> Abrir el navegador al iniciar el programa</label></div>
+      <p class="sub">Los cambios de esta sección se aplican al reiniciar el programa.</p>
+    </div>
+
+    <div data-seccion="registro" hidden>
+      <h2>Registro de datos</h2>
+      <div class="campo"><label class="check"><input type="checkbox" id="ajRegistro"> Guardar un registro CSV (un archivo por día)</label></div>
+      <div class="campo"><label for="ajRegIntervalo">Guardar una línea cada (segundos)</label><input type="number" id="ajRegIntervalo" min="2" max="3600"></div>
+      <div class="campo"><label for="ajRegDias">Borrar archivos con más de (días)</label><input type="number" id="ajRegDias" min="1" max="3650"></div>
+      <p class="sub">Carpeta: <span id="ajCarpeta"></span></p>
+    </div>
+
+    <div data-seccion="acerca" hidden>
+      <h2>Acerca de</h2>
+      <div id="acerca"></div>
+      <div class="fila" style="margin-top:14px"><button class="btn" type="button" id="ajAsistente">Volver a abrir el asistente de inicio</button></div>
+      <h2 style="margin-top:22px">Programa</h2>
+      <div class="campo" id="filaInicio"><label class="check"><input type="checkbox" id="ajInicio"> Iniciar con Windows</label>
+        <span class="ayuda">Arranca en segundo plano al iniciar sesión, sin abrir el navegador. N.I.N.A. lo encuentra listo.</span></div>
+      <p class="sub">Cierra el programa: el panel y N.I.N.A. dejarán de funcionar hasta volver a abrirlo.</p>
+      <div class="fila" style="margin-top:8px"><button class="btn" type="button" id="ajSalir">Cerrar el programa</button>
+        <button class="btn" type="button" id="ajDesinstalar" hidden>Desinstalar</button></div>
+    </div>
+
+    <div class="fila" style="justify-content:flex-end;margin-top:18px;border-top:1px solid var(--borde);padding-top:14px">
+      <button class="btn" type="button" id="ajCancelar">Volver al panel</button>
+      <button class="btn prim" type="button" id="ajGuardar">Guardar</button>
+    </div>
+  </section>
+</main>
+
+<footer><span id="pieInfo"></span><span>SV241 Control Center · Roberto Ferrando</span></footer>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+/* ---------- idioma (español por defecto; inglés opcional) ----------
+   El panel está escrito en español. Si el idioma es inglés, un observador
+   cambia cada texto que aparezca en la página por su traducción (también los
+   que se pintan después). Las claves con {x} son plantillas: "hace {n} s". */
+const EN_UI = {
+  "Iniciando…": "Starting…", "Modo nocturno": "Night mode", "Modo normal": "Normal mode",
+  "Ajustes": "Settings", "Panel": "Panel", "Alpaca": "Alpaca", "Sensores": "Sensors",
+  "Modo simulador: los datos son de mentira. Elige el puerto del SV241 en Ajustes cuando la tengas conectada.":
+    "Simulator mode: the data is fake. Choose the SV241 port in Settings once it's connected.",
+  "Solo lectura: las órdenes al SV241 real están bloqueadas hasta confirmar el protocolo. Se activan en Ajustes › Conexión.":
+    "Read only: commands to the real SV241 are blocked until the protocol is confirmed. Enable them in Settings › Connection.",
+  "Salidas": "Outputs", "Encender todo": "Turn all on", "Apagar todo": "Turn all off",
+  "Historial": "History", "Ambiente": "Ambient", "Punto de rocío": "Dew point", "Lente": "Lens",
+  "15 min": "15 min", "1 h": "1 h", "Periodo del historial": "History period", "Gráfica de temperaturas": "Temperature chart",
+  "encendido": "power-on", "apagado": "power-off",
+  "Secuencias": "Sequences", "Encender en orden": "Power on in order", "Apagar en orden": "Power off in order",
+  "Cancelar": "Cancel", "Regulables": "Adjustable", "Calentador automático": "Automatic heater",
+  "Diagnóstico": "Diagnostics", "Sucesos": "Events", "Sin sucesos": "No events",
+  "1 · Puerto COM": "1 · COM port", "2 · Nombres de las salidas": "2 · Output names", "3 · N.I.N.A. y panel": "3 · N.I.N.A. and panel",
+  "¿Dónde está conectado el SV241?": "Where is the SV241 connected?",
+  "El SV241 usa un chip CH340. Si está enchufado, aparecerá marcado. Cierra N.I.N.A., el driver ASCOM de SVBONY y su programa antes de probar: el puerto solo lo puede usar un programa a la vez.":
+    "The SV241 uses a CH340 chip. If it's plugged in, it will be marked. Close N.I.N.A., the SVBONY ASCOM driver and its app before testing: only one program can use the port at a time.",
+  "Volver a buscar puertos": "Search ports again", "Probar puerto elegido": "Test selected port",
+  "¿Qué tienes en cada salida?": "What do you have on each output?",
+  "Estos nombres se ven en el panel y en N.I.N.A. Desmarca «Visible» para ocultar en el panel las salidas que no uses.":
+    "These names are shown in the panel and in N.I.N.A. Untick “Visible” to hide the outputs you don't use from the panel.",
+  "Conexión con N.I.N.A. y acceso al panel": "Connection with N.I.N.A. and panel access",
+  "Encender las salidas en orden al arrancar el programa (USB, luego montura y cámara)":
+    "Power on the outputs in order when the program starts (USB, then mount and camera)",
+  "El orden y las esperas se cambian en Ajustes › Secuencias.": "The order and waits are changed in Settings › Sequences.",
+  "Abrir N.I.N.A. automáticamente cuando el equipo ya esté encendido": "Open N.I.N.A. automatically once the equipment is powered",
+  "La ruta de N.I.N.A., el perfil y la secuencia de conexión se configuran en Ajustes › N.I.N.A. y panel.":
+    "The N.I.N.A. path, profile and connection sequence are set in Settings › N.I.N.A. and panel.",
+  "Activar el Switch Alpaca para N.I.N.A.": "Enable the Alpaca Switch for N.I.N.A.",
+  "En N.I.N.A.: Equipo › Interruptor › busca dispositivos Alpaca y elige «SV241 Pro». No hace falta wifi: funciona en el mismo PC.":
+    "In N.I.N.A.: Equipment › Switch › search for Alpaca devices and choose “SV241 Pro”. No Wi-Fi needed: it works on the same PC.",
+  "Puerto Alpaca": "Alpaca port",
+  "Permitir abrir el panel desde el móvil o la tablet (misma red)": "Allow opening the panel from a phone or tablet (same network)",
+  "Si lo desmarcas, el panel solo se abre en este PC (o por escritorio remoto).": "If unticked, the panel only opens on this PC (or via remote desktop).",
+  "Puerto del panel web": "Web panel port", "Atrás": "Back", "Siguiente": "Next", "Terminar": "Finish",
+  "Conexión": "Connection", "Calentador": "Heater", "N.I.N.A. y panel": "N.I.N.A. and panel", "Registro": "Log", "Acerca de": "About",
+  "Puerto COM": "COM port", "Reconectar ahora": "Reconnect now", "Velocidad (baudios)": "Speed (baud)",
+  "El SV241 usa 115200.": "The SV241 uses 115200.", "Leer la caja cada (segundos)": "Read the box every (seconds)",
+  "Permitir enviar órdenes al SV241 real (encender, apagar, regular)": "Allow sending commands to the real SV241 (on, off, adjust)",
+  "Actívalo solo cuando sv241_prueba.py haya confirmado el protocolo. En el simulador las órdenes siempre funcionan.":
+    "Only enable it once sv241_prueba.py has confirmed the protocol. In the simulator, commands always work.",
+  "Nombres de las salidas": "Output names", "Secuencia de encendido": "Power-on sequence", "Secuencia de apagado": "Power-off sequence",
+  "Ejecutarla al arrancar el programa (cuando conecte con el SV241)": "Run it when the program starts (once it connects to the SV241)",
+  "Si el programa arranca con Windows, el equipo queda alimentado antes de que N.I.N.A. termine de cargar.":
+    "If the program starts with Windows, the equipment is powered before N.I.N.A. finishes loading.",
+  "Ejecutarla también cuando N.I.N.A. conecte el Switch Alpaca": "Also run it when N.I.N.A. connects the Alpaca Switch",
+  "Añadir paso": "Add step",
+  "Para el final de la sesión. También se puede lanzar desde N.I.N.A. (interruptor «Secuencia de apagado»).":
+    "For the end of the session. It can also be started from N.I.N.A. (“Power-off sequence” switch).",
+  "Calentador automático por punto de rocío": "Automatic dew-point heater",
+  "Mantiene la lente por encima del punto de rocío más el margen. Usa la sonda de la lente; si no hay lectura, la temperatura ambiente.":
+    "Keeps the lens above the dew point plus the margin. It uses the lens probe; without a reading, the ambient temperature.",
+  "Salida que controla": "Output it controls", "Margen sobre el punto de rocío (°C)": "Margin above the dew point (°C)",
+  "Potencia por cada grado que falte (%/°C)": "Power per missing degree (%/°C)",
+  "Potencia mínima (%)": "Minimum power (%)", "Potencia máxima (%)": "Maximum power (%)",
+  "Abrir N.I.N.A. automáticamente": "Open N.I.N.A. automatically",
+  "Al arrancar el programa: espera a que termine la secuencia de encendido y abre N.I.N.A. Si el SV241 no conecta, lo abre igualmente pasados unos minutos.":
+    "When the program starts: waits for the power-on sequence to finish and opens N.I.N.A. If the SV241 doesn't connect, it opens it anyway after a few minutes.",
+  "Abrir N.I.N.A. cuando el equipo esté encendido": "Open N.I.N.A. once the equipment is on",
+  "Ruta de NINA.exe": "Path to NINA.exe",
+  "Esperar antes de abrirlo (segundos tras encender el equipo)": "Wait before opening it (seconds after powering the equipment)",
+  "Tiempo para que Windows detecte la cámara, el enfocador y la montura.": "Time for Windows to detect the camera, focuser and mount.",
+  "ID del perfil (opcional)": "Profile ID (optional)", "Vacío = el perfil de siempre": "Empty = the usual profile",
+  "Está en N.I.N.A. › Opciones › General.": "It's in N.I.N.A. › Options › General.",
+  "Archivo de secuencia (opcional)": "Sequence file (optional)",
+  "Una secuencia avanzada guardada en N.I.N.A. que conecte el equipo.": "An advanced sequence saved in N.I.N.A. that connects the equipment.",
+  "Iniciar esa secuencia automáticamente al abrir N.I.N.A.": "Start that sequence automatically when N.I.N.A. opens",
+  "Comprobar": "Check", "Abrir N.I.N.A. ahora": "Open N.I.N.A. now",
+  "Switch Alpaca (N.I.N.A.)": "Alpaca Switch (N.I.N.A.)", "Activar el Switch Alpaca": "Enable the Alpaca Switch",
+  "Responder a la búsqueda automática (Alpaca discovery, UDP 32227)": "Answer automatic discovery (Alpaca discovery, UDP 32227)",
+  "Alpaca solo para este PC": "Alpaca only for this PC", "Panel web": "Web panel", "Puerto del panel": "Panel port",
+  "Panel solo para este PC (no accesible desde el móvil)": "Panel only for this PC (not reachable from a phone)",
+  "Abrir el navegador al iniciar el programa": "Open the browser when the program starts by hand",
+  "Los cambios de esta sección se aplican al reiniciar el programa.": "Changes in this section apply after restarting the program.",
+  "Registro de datos": "Data log", "Guardar un registro CSV (un archivo por día)": "Save a CSV log (one file per day)",
+  "Guardar una línea cada (segundos)": "Save a line every (seconds)", "Borrar archivos con más de (días)": "Delete files older than (days)",
+  "Carpeta:": "Folder:", "Volver a abrir el asistente de inicio": "Open the setup wizard again",
+  "Volver al panel": "Back to the panel", "Guardar": "Save",
+  "SV241 Control Center · Roberto Ferrando": "SV241 Control Center · Roberto Ferrando",
+  // --- dinámicos ---
+  "Automático": "Automatic", "Simulador": "Simulator", "Buscar el CH340 automáticamente al iniciar": "Find the CH340 automatically at startup",
+  "Para probar la aplicación sin la caja": "To try the application without the box",
+  "Guardado en la configuración (no aparece ahora)": "Saved in the settings (not present now)",
+  "Falta pyserial (pip install pyserial): sin él no se pueden listar puertos ni usar la caja real.":
+    "pyserial is missing (pip install pyserial): without it ports can't be listed and the real box can't be used.",
+  "No se ha encontrado ningún puerto serie. ¿Está el SV241 enchufado por USB?": "No serial port found. Is the SV241 plugged in over USB?",
+  "En modo automático se buscará el CH340 al conectar.": "In automatic mode the CH340 will be searched for when connecting.",
+  "Probando {p}… (tarda unos segundos)": "Testing {p}… (takes a few seconds)",
+  "Visible": "Visible", "Elige un puerto": "Choose a port",
+  "Configuración guardada. Reinicia el programa para aplicar los puertos de red.": "Settings saved. Restart the program to apply the network ports.",
+  "Configuración guardada.": "Settings saved.",
+  "Programa": "Program", "Autor": "Author", "Python": "Python", "pyserial": "pyserial", "Configuración": "Settings file",
+  "Protocolo": "Protocol", "instalado": "installed", "NO instalado (solo simulador)": "NOT installed (simulator only)",
+  "Deducido del programa oficial; pendiente de confirmar": "Deduced from the official app; pending confirmation",
+  "Switch #0 · ID {id}": "Switch #0 · ID {id}",
+  "¿Has confirmado el protocolo con sv241_prueba.py? Con esto el panel y N.I.N.A. podrán encender y apagar salidas del SV241 real.":
+    "Have you confirmed the protocol with sv241_prueba.py? With this, the panel and N.I.N.A. will be able to turn outputs of the real SV241 on and off.",
+  "Guardado. Reinicia el programa para aplicar los cambios de N.I.N.A. y panel.": "Saved. Restart the program to apply the N.I.N.A. and panel changes.",
+  "Guardado.": "Saved.", "Sin pasos.": "No steps.",
+  "Paso {n} · salida": "Step {n} · output", "Acción": "Action", "Voltios": "Volts", "Potencia %": "Power %",
+  "Esperar después (s)": "Wait afterwards (s)", "Encender": "Turn on", "Apagar": "Turn off",
+  "Subir paso {n}": "Move step {n} up", "Bajar paso {n}": "Move step {n} down", "Quitar paso {n}": "Remove step {n}",
+  "Tensión de entrada": "Input voltage", "Baja": "Low", "Correcta": "OK", "Potencia": "Power",
+  "Valor bruto (pendiente de confirmar)": "Raw value (pending confirmation)", "Temperatura": "Temperature",
+  "Humedad": "Humidity", "Muy alta": "Very high", "Relativa": "Relative", "Fórmula de Magnus": "Magnus formula",
+  "{m} °C sobre el rocío": "{m} °C above dew point",
+  "Todas las salidas están ocultas (Ajustes › Salidas).": "All outputs are hidden (Settings › Outputs).",
+  "ENCENDIDA": "ON", "apagada": "off", "12 V": "12 V", "USB": "USB",
+  "Salida regulable": "Adjustable output", "Libre": "Free",
+  "Salida regulable · {n}": "Adjustable output · {n}",
+  "0 – 15,3 V": "0 – 15.3 V", "0 – 100 %": "0 – 100 %",
+  "Lo controla el calentador automático": "Controlled by the automatic heater",
+  "{c} · objetivo {o} °C · {p} % · {e}": "{c} · target {o} °C · {p} % · {e}",
+  "Desactivado: la banda se ajusta a mano.": "Off: the band is adjusted by hand.",
+  "En marcha ({n}): {t}": "Running ({n}): {t}",
+  "Esperando conexión con el SV241.": "Waiting for connection with the SV241.",
+  "Bloqueadas hasta permitir las órdenes en Ajustes › Conexión.": "Blocked until commands are allowed in Settings › Connection.",
+  "Encendido: {a} pasos. Apagado: {b} pasos.": "Power-on: {a} steps. Power-off: {b} steps.",
+  "Encendido: {a} pasos · se ejecuta al arrancar. Apagado: {b} pasos.": "Power-on: {a} steps · runs at startup. Power-off: {b} steps.",
+  "Encendido: {a} pasos · y al conectar N.I.N.A.. Apagado: {b} pasos.": "Power-on: {a} steps · and when N.I.N.A. connects. Power-off: {b} steps.",
+  "Encendido: {a} pasos · se ejecuta al arrancar · y al conectar N.I.N.A.. Apagado: {b} pasos.":
+    "Power-on: {a} steps · runs at startup · and when N.I.N.A. connects. Power-off: {b} steps.",
+  "Estado": "Status", "Puerto": "Port", "Órdenes": "Commands", "permitidas": "allowed", "bloqueadas": "blocked",
+  "Cliente Alpaca": "Alpaca client", "conectado": "connected", "sin cliente": "no client",
+  "Última lectura": "Last reading", "hace {n} s": "{n} s ago",
+  "{p} · conectado": "{p} · connected", "Conectando…": "Connecting…", "Sin conexión": "No connection",
+  "Alpaca :{p} · N.I.N.A. conectado": "Alpaca :{p} · N.I.N.A. connected", "Alpaca :{p} · esperando": "Alpaca :{p} · waiting",
+  "¿Ejecutar la secuencia de apagado? Se apagarán la cámara y la montura.": "Run the power-off sequence? The camera and mount will be turned off.",
+  "¿Apagar todas las salidas? Se apagarán la montura y las cámaras.": "Turn off all outputs? The mount and cameras will be turned off.",
+  "Recogiendo datos…": "Collecting data…", "Programa cerrado": "Program closed",
+  "No se puede contactar con el programa": "The program can't be reached",
+  "Respuesta no válida": "Invalid response",
+  "SVBONY SV241 Pro · {d}": "SVBONY SV241 Pro · {d}",
+  "{m} · ahora mismo está abierto": "{m} · it is open right now",
+  // --- idioma y programa (nuevo) ---
+  "Idioma / Language": "Idioma / Language",
+  "Idioma del panel, de los sucesos y de los nombres en N.I.N.A.": "Language of the panel, the events and the names in N.I.N.A.",
+  "Iniciar con Windows": "Start with Windows",
+  "Arranca en segundo plano al iniciar sesión, sin abrir el navegador. N.I.N.A. lo encuentra listo.":
+    "Starts in the background when you sign in, without opening the browser. N.I.N.A. finds it ready.",
+  "Cerrar el programa": "Close the program", "Desinstalar": "Uninstall",
+  "Cierra el programa: el panel y N.I.N.A. dejarán de funcionar hasta volver a abrirlo.":
+    "Closes the program: the panel and N.I.N.A. will stop working until it is opened again.",
+  "¿Cerrar SV241 Control Center? N.I.N.A. perderá la conexión con el SV241.": "Close SV241 Control Center? N.I.N.A. will lose the connection with the SV241.",
+  "¿Desinstalar SV241 Control Center? Se quitará del arranque de Windows y del menú Inicio y se borrará el programa. La configuración se conserva.":
+    "Uninstall SV241 Control Center? It will be removed from Windows startup and the Start menu and the program will be deleted. The settings are kept.",
+  "Programa cerrado. Puedes cerrar esta pestaña.": "Program closed. You can close this tab.",
+  "Desinstalado. Puedes cerrar esta pestaña.": "Uninstalled. You can close this tab.",
+  "Arranque con Windows activado.": "Start with Windows enabled.", "Arranque con Windows desactivado.": "Start with Windows disabled.",
+};
+const EN_PATRONES = Object.keys(EN_UI).filter(k => k.includes("{")).map(k => {
+  const nombres = [];
+  const re = new RegExp("^" + k.replace(/[.*+?^$()|[\]\\]/g, "\\$&").replace(/\{(\w+)\}/g, (_m, n) => { nombres.push(n); return "(.+?)"; }) + "$");
+  return {re, nombres, en: EN_UI[k]};
+});
+let idioma = "es";
+try { idioma = localStorage.getItem("sv241_idioma") === "en" ? "en" : "es"; } catch(e){}
+function T(es){
+  if (idioma !== "en" || es == null) return es;
+  const s = String(es), k = s.trim();
+  if (!k) return s;
+  let en = EN_UI[k];
+  if (en === undefined){
+    for (const p of EN_PATRONES){
+      const m = k.match(p.re);
+      if (m){ en = p.en; p.nombres.forEach((n, i) => { en = en.split("{" + n + "}").join(EN_UI[m[i + 1]] ?? m[i + 1]); }); break; }
+    }
+  }
+  if (en === undefined) return s;
+  const ini = s.match(/^\s*/)[0], fin = s.match(/\s*$/)[0];
+  return ini + en + fin;
+}
+const ORIG = new WeakMap(), ATRIBS = ["placeholder", "aria-label", "title"];
+function traducirNodo(n){
+  if (n.nodeType === 3){
+    const p = n.parentNode; if (!p || p.nodeName === "SCRIPT" || p.nodeName === "STYLE") return;
+    const guardado = ORIG.get(n);
+    if (guardado && n.data === guardado.tr) { if (idioma === "es") { n.data = guardado.es; ORIG.delete(n); } return; }
+    const es = n.data, tr = T(es);
+    if (tr !== es){ ORIG.set(n, {es, tr}); n.data = tr; }
+  } else if (n.nodeType === 1){
+    for (const a of ATRIBS){
+      if (!n.hasAttribute(a)) continue;
+      const k = "data-es-" + a, actual = n.getAttribute(a);
+      let es = n.getAttribute(k);
+      if (es === null || (actual !== T(es) && actual !== es)) { es = actual; n.setAttribute(k, es); }
+      const v = idioma === "en" ? T(es) : es;
+      if (actual !== v) n.setAttribute(a, v);
+    }
+    for (const c of n.childNodes) traducirNodo(c);
+  }
+}
+const observador = new MutationObserver(lista => {
+  if (idioma !== "en") return;
+  for (const m of lista){
+    if (m.type === "characterData") traducirNodo(m.target);
+    else for (const n of m.addedNodes) traducirNodo(n);
+  }
+});
+observador.observe(document.body, {childList: true, subtree: true, characterData: true});
+function ponerIdioma(l){
+  idioma = l === "en" ? "en" : "es";
+  document.documentElement.lang = idioma;
+  try { localStorage.setItem("sv241_idioma", idioma); } catch(e){}
+  traducirNodo(document.body);
+  for (const s of ["asisIdioma", "ajIdioma"]) { const e = document.getElementById(s); if (e) e.value = idioma; }
+}
+const loc = () => idioma === "en" ? "en-GB" : "es-ES";
+
+const CANALES = ["DC1","DC2","DC3","DC4","DC5","USB-C + USB 1/2","USB 3/4/5","Salida regulable","PWM1","PWM2"];
+let cfg = null, info = null, ultimo = null, puertos = [], arrastrando = false, pasoAsis = 1;
+
+/* ---------- utilidades ---------- */
+function esc(t){ return String(t ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function fmt(n, d=1){ if (n == null) return "—"; const t = Number(n).toFixed(d); return idioma === "en" ? t : t.replace(".", ","); }
+async function api(ruta, cuerpo){
+  const op = cuerpo === undefined ? {} : {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(cuerpo)};
+  const r = await fetch(ruta, op);
+  const j = await r.json().catch(() => ({error:"Respuesta no válida"}));
+  if (!r.ok) throw new Error(j.error || ("Error " + r.status));
+  return j;
+}
+let tToast;
+function aviso(texto, error=false){
+  const t = $("toast"); t.textContent = texto; t.className = "toast vis" + (error ? " error" : "");
+  clearTimeout(tToast); tToast = setTimeout(() => t.className = "toast", 4000);
+}
+async function orden(ruta, cuerpo){
+  try { await api(ruta, cuerpo); setTimeout(refrescar, 300); }
+  catch(e){ aviso(e.message, true); refrescar(); }
+}
+
+/* ---------- modo nocturno ---------- */
+function ponerNoche(on){
+  document.documentElement.classList.toggle("noche", on);
+  $("btnNoche").setAttribute("aria-pressed", on);
+  $("btnNoche").textContent = on ? "Modo normal" : "Modo nocturno";
+  try { localStorage.setItem("sv241_noche", on ? "1" : "0"); } catch(e){}
+}
+try { ponerNoche(localStorage.getItem("sv241_noche") === "1"); } catch(e){ ponerNoche(false); }
+$("btnNoche").onclick = () => ponerNoche(!document.documentElement.classList.contains("noche"));
+
+/* ---------- vistas ---------- */
+function mostrar(vista){
+  for (const v of ["Panel","Asistente","Ajustes"]) $("vista"+v).hidden = v !== vista;
+  $("btnVista").hidden = vista === "Asistente";
+  $("btnVista").textContent = vista === "Ajustes" ? "Panel" : "Ajustes";
+  if (vista === "Ajustes") abrirAjustes();
+  if (vista === "Asistente") abrirAsistente();
+}
+$("btnVista").onclick = () => { location.hash = $("vistaAjustes").hidden ? "ajustes" : "panel"; };
+window.addEventListener("hashchange", enrutar);
+function enrutar(){
+  if (!cfg) return;
+  if (cfg.primer_inicio && location.hash !== "#asistente") { location.hash = "asistente"; return; }
+  const h = location.hash.replace("#","");
+  mostrar(h === "ajustes" ? "Ajustes" : h === "asistente" ? "Asistente" : "Panel");
+}
+
+/* ---------- puertos (compartido por asistente y ajustes) ---------- */
+async function cargarPuertos(){
+  try { const r = await api("/api/puertos"); puertos = r.puertos; return r; }
+  catch(e){ puertos = []; return {pyserial:false}; }
+}
+function pintarPuertos(destino, nombreGrupo, elegido, pyserial){
+  const ops = [{puerto:"auto", descripcion:"Buscar el CH340 automáticamente al iniciar", et:""}]
+    .concat(puertos.map(p => ({puerto:p.puerto, descripcion:p.descripcion, et:p.ch340 ? "CH340 · SV241" : ""})))
+    .concat([{puerto:"SIMULADOR", descripcion:"Para probar la aplicación sin la caja", et:""}]);
+  if (elegido && !ops.some(o => o.puerto.toUpperCase() === elegido.toUpperCase()))
+    ops.splice(1, 0, {puerto:elegido, descripcion:"Guardado en la configuración (no aparece ahora)", et:""});
+  let html = ops.map(o => `<label class="opcion-puerto"><input type="radio" name="${nombreGrupo}" value="${esc(o.puerto)}" ${o.puerto.toUpperCase() === (elegido||"").toUpperCase() ? "checked" : ""}>
+    <span><b>${o.puerto === "auto" ? "Automático" : o.puerto === "SIMULADOR" ? "Simulador" : esc(o.puerto)}</b><small>${esc(o.descripcion)}</small></span>
+    ${o.et ? `<span class="etiqueta">${esc(o.et)}</span>` : ""}</label>`).join("");
+  if (!puertos.length) html += `<p class="sub">${pyserial === false ? "Falta pyserial (pip install pyserial): sin él no se pueden listar puertos ni usar la caja real." : "No se ha encontrado ningún puerto serie. ¿Está el SV241 enchufado por USB?"}</p>`;
+  $(destino).innerHTML = html;
+}
+function puertoElegido(grupo){ const r = document.querySelector(`input[name="${grupo}"]:checked`); return r ? r.value : null; }
+async function probar(grupo, destino){
+  const p = puertoElegido(grupo), res = $(destino);
+  if (!p) return;
+  if (p === "auto"){ res.className = "resultado ok"; res.textContent = "En modo automático se buscará el CH340 al conectar."; return; }
+  res.className = "resultado ok"; res.textContent = "Probando " + p + "… (tarda unos segundos)";
+  try { const r = await api("/api/probar", {puerto:p}); res.className = "resultado " + (r.ok ? "ok" : "mal"); res.textContent = r.mensaje; }
+  catch(e){ res.className = "resultado mal"; res.textContent = e.message; }
+}
+
+/* ---------- nombres de salidas ---------- */
+function pintarNombres(destino, pref, canales){
+  $(destino).innerHTML = canales.map((c, i) => `<div class="nombre-canal">
+    <div class="campo"><label for="${pref}N${i}">${esc(CANALES[i])}</label><input type="text" id="${pref}N${i}" maxlength="40" value="${esc(c.nombre)}"></div>
+    <label class="check" style="margin-bottom:8px"><input type="checkbox" id="${pref}V${i}" ${c.visible ? "checked" : ""}> Visible</label></div>`).join("");
+}
+function leerNombres(pref){
+  return CANALES.map((_, i) => ({nombre: ($(pref+"N"+i).value.trim() || "Libre"), visible: $(pref+"V"+i).checked}));
+}
+
+/* ---------- asistente ---------- */
+async function abrirAsistente(){
+  pasoAsis = 1; ponerPaso();
+  $("asisIdioma").value = idioma;
+  const r = await cargarPuertos();
+  pintarPuertos("asisPuertos", "asisPuerto", r.ch340 || cfg.puerto, r.pyserial);
+  pintarNombres("asisNombres", "as", cfg.canales);
+  $("asisSecInicio").checked = cfg.secuencias.encendido.al_iniciar;
+  $("asisNina").checked = cfg.nina.abrir_al_iniciar;
+  $("asisAlpaca").checked = cfg.alpaca.activo; $("asisPuertoAlpaca").value = cfg.alpaca.puerto;
+  $("asisRed").checked = !cfg.web.solo_este_pc; $("asisPuertoWeb").value = cfg.web.puerto;
+}
+function ponerPaso(){
+  document.querySelectorAll("[data-paso]").forEach(d => d.hidden = d.dataset.paso != pasoAsis);
+  document.querySelectorAll("#pasos [data-p]").forEach(s => s.classList.toggle("act", s.dataset.p == pasoAsis));
+  $("asisAtras").disabled = pasoAsis === 1;
+  $("asisSiguiente").textContent = pasoAsis === 3 ? "Terminar" : "Siguiente";
+}
+$("asisRefrescar").onclick = async () => { const r = await cargarPuertos(); pintarPuertos("asisPuertos","asisPuerto", puertoElegido("asisPuerto"), r.pyserial); };
+$("asisProbar").onclick = () => probar("asisPuerto", "asisResultado");
+$("asisAtras").onclick = () => { if (pasoAsis > 1){ pasoAsis--; ponerPaso(); } };
+$("asisSiguiente").onclick = async () => {
+  if (pasoAsis === 1 && !puertoElegido("asisPuerto")) return aviso("Elige un puerto", true);
+  if (pasoAsis < 3){ pasoAsis++; ponerPaso(); return; }
+  const nuevo = {
+    primer_inicio: false, idioma: $("asisIdioma").value, puerto: puertoElegido("asisPuerto"), canales: leerNombres("as"),
+    secuencias: {encendido: {...cfg.secuencias.encendido, al_iniciar: $("asisSecInicio").checked}, apagado: cfg.secuencias.apagado},
+    nina: {abrir_al_iniciar: $("asisNina").checked},
+    alpaca: {activo: $("asisAlpaca").checked, puerto: +$("asisPuertoAlpaca").value || 11112},
+    web: {solo_este_pc: !$("asisRed").checked, puerto: +$("asisPuertoWeb").value || 8241},
+  };
+  try {
+    const r = await api("/api/config", nuevo); cfg = r.config; ponerIdioma(cfg.idioma || "es");
+    aviso(r.reiniciar_app ? "Configuración guardada. Reinicia el programa para aplicar los puertos de red." : "Configuración guardada.");
+    location.hash = "panel";
+  } catch(e){ aviso(e.message, true); }
+};
+
+/* ---------- idioma y programa ---------- */
+$("asisIdioma").onchange = () => ponerIdioma($("asisIdioma").value);
+$("ajIdioma").onchange = () => ponerIdioma($("ajIdioma").value);
+$("ajInicio").onchange = async () => {
+  try { const r = await api("/api/inicio", {activo: $("ajInicio").checked}); $("ajInicio").checked = r.inicio_windows;
+        aviso(r.inicio_windows ? "Arranque con Windows activado." : "Arranque con Windows desactivado."); }
+  catch(e){ aviso(e.message, true); $("ajInicio").checked = !$("ajInicio").checked; }
+};
+function programaCerrado(texto){
+  clearInterval(window._intRefresco); clearInterval(window._intGrafica);
+  $("pConexion").className = "punto error"; $("tConexion").textContent = "Programa cerrado";
+  aviso(texto);
+}
+$("ajSalir").onclick = async () => {
+  if (!confirm(T("¿Cerrar SV241 Control Center? N.I.N.A. perderá la conexión con el SV241."))) return;
+  try { await api("/api/salir", {}); } catch(e){}
+  programaCerrado("Programa cerrado. Puedes cerrar esta pestaña.");
+};
+$("ajDesinstalar").onclick = async () => {
+  if (!confirm(T("¿Desinstalar SV241 Control Center? Se quitará del arranque de Windows y del menú Inicio y se borrará el programa. La configuración se conserva."))) return;
+  try { await api("/api/desinstalar", {}); } catch(e){}
+  programaCerrado("Desinstalado. Puedes cerrar esta pestaña.");
+};
+
+/* ---------- ajustes ---------- */
+document.querySelectorAll("#secciones button").forEach(b => b.onclick = () => verSeccion(b.dataset.sec));
+function verSeccion(s){
+  document.querySelectorAll("[data-seccion]").forEach(d => d.hidden = d.dataset.seccion !== s);
+  document.querySelectorAll("#secciones button").forEach(b => b.setAttribute("aria-current", b.dataset.sec === s));
+}
+async function abrirAjustes(){
+  const r0 = await api("/api/config"); cfg = r0.config; info = r0.info;
+  verSeccion("conexion");
+  $("ajIdioma").value = cfg.idioma || "es";
+  try {
+    const pr = await api("/api/programa");
+    $("filaInicio").hidden = !pr.es_windows; $("ajInicio").checked = pr.inicio_windows;
+    $("ajDesinstalar").hidden = !pr.instalado;
+  } catch(e){}
+  const r = await cargarPuertos();
+  pintarPuertos("ajPuertos", "ajPuerto", cfg.puerto, r.pyserial);
+  $("ajResultado").className = "resultado";
+  $("ajBaudios").value = String(cfg.baudios); $("ajIntervalo").value = cfg.intervalo_s;
+  $("ajEscritura").checked = cfg.permitir_escritura_real;
+  pintarNombres("ajNombres", "aj", cfg.canales);
+  secEdit = JSON.parse(JSON.stringify(cfg.secuencias));
+  $("ajSecInicio").checked = secEdit.encendido.al_iniciar; $("ajSecAlpaca").checked = secEdit.encendido.al_conectar_alpaca;
+  pintarPasos("encendido"); pintarPasos("apagado");
+  const c = cfg.calentador;
+  $("ajCalCanal").value = String(c.canal); $("ajCalMargen").value = c.margen_c; $("ajCalGanancia").value = c.ganancia_pct_c;
+  $("ajCalMin").value = c.min_pct; $("ajCalMax").value = c.max_pct;
+  const n = cfg.nina;
+  $("ajNinaAbrir").checked = n.abrir_al_iniciar; $("ajNinaRuta").value = n.ruta; $("ajNinaEspera").value = n.espera_s;
+  $("ajNinaPerfil").value = n.perfil_id; $("ajNinaSecuencia").value = n.secuencia; $("ajNinaEjecutar").checked = n.ejecutar_secuencia;
+  $("ajNinaResultado").className = "resultado";
+  $("ajAlpaca").checked = cfg.alpaca.activo; $("ajPuertoAlpaca").value = cfg.alpaca.puerto;
+  $("ajDiscovery").checked = cfg.alpaca.discovery; $("ajAlpacaLocal").checked = cfg.alpaca.solo_este_pc;
+  $("ajPuertoWeb").value = cfg.web.puerto; $("ajWebLocal").checked = cfg.web.solo_este_pc; $("ajNavegador").checked = cfg.web.abrir_navegador;
+  $("ajRegistro").checked = cfg.registro.activo; $("ajRegIntervalo").value = cfg.registro.intervalo_s; $("ajRegDias").value = cfg.registro.dias_guardar;
+  $("ajCarpeta").textContent = info.carpeta_datos + "\\registros";
+  $("acerca").innerHTML = [["Programa", info.app + " " + info.version], ["Autor", info.autor], ["Python", info.python],
+    ["pyserial", info.pyserial ? "instalado" : "NO instalado (solo simulador)"], ["Configuración", info.carpeta_datos + "\\config.json"],
+    ["Protocolo", "Deducido del programa oficial; pendiente de confirmar"], ["Alpaca", "Switch #0 · ID " + cfg.alpaca.uuid]]
+    .map(([k,v]) => `<div class="diag"><span>${esc(k)}</span><span>${esc(v)}</span></div>`).join("");
+}
+$("ajRefrescar").onclick = async () => { const r = await cargarPuertos(); pintarPuertos("ajPuertos","ajPuerto", puertoElegido("ajPuerto"), r.pyserial); };
+$("ajProbar").onclick = () => probar("ajPuerto", "ajResultado");
+$("ajReconectar").onclick = () => orden("/api/reconectar", {});
+function resultadoNina(ok, texto){ const r = $("ajNinaResultado"); r.className = "resultado " + (ok ? "ok" : "mal"); r.textContent = texto; }
+$("ajNinaComprobar").onclick = async () => {
+  try { await $("ajGuardar").onclick(); const r = await api("/api/nina"); resultadoNina(r.ok, r.mensaje + (r.en_marcha ? " · ahora mismo está abierto" : "")); }
+  catch(e){ resultadoNina(false, e.message); }
+};
+$("ajNinaAhora").onclick = async () => {
+  try { await $("ajGuardar").onclick(); const r = await api("/api/nina/abrir", {}); resultadoNina(true, r.mensaje); }
+  catch(e){ resultadoNina(false, e.message); }
+};
+$("ajCancelar").onclick = () => { ponerIdioma(cfg.idioma || "es"); location.hash = "panel"; };
+$("ajAsistente").onclick = () => location.hash = "asistente";
+$("ajGuardar").onclick = async () => {
+  const num = (id, def) => { const v = parseFloat($(id).value); return isNaN(v) ? def : v; };
+  const nuevo = {
+    idioma: $("ajIdioma").value,
+    puerto: puertoElegido("ajPuerto") || cfg.puerto, baudios: +$("ajBaudios").value,
+    intervalo_s: Math.round(num("ajIntervalo", 2)), permitir_escritura_real: $("ajEscritura").checked,
+    canales: leerNombres("aj"),
+    secuencias: {encendido: {al_iniciar: $("ajSecInicio").checked, al_conectar_alpaca: $("ajSecAlpaca").checked, pasos: secEdit.encendido.pasos},
+                 apagado: {pasos: secEdit.apagado.pasos}},
+    calentador: {canal: +$("ajCalCanal").value, margen_c: num("ajCalMargen", 3), ganancia_pct_c: num("ajCalGanancia", 25),
+                 min_pct: Math.round(num("ajCalMin", 0)), max_pct: Math.round(num("ajCalMax", 100))},
+    nina: {abrir_al_iniciar: $("ajNinaAbrir").checked, ruta: $("ajNinaRuta").value.trim().replace(/^"|"$/g, ""),
+           espera_s: Math.round(num("ajNinaEspera", 10)), perfil_id: $("ajNinaPerfil").value.trim(),
+           secuencia: $("ajNinaSecuencia").value.trim().replace(/^"|"$/g, ""), ejecutar_secuencia: $("ajNinaEjecutar").checked},
+    alpaca: {activo: $("ajAlpaca").checked, puerto: Math.round(num("ajPuertoAlpaca", 11112)), discovery: $("ajDiscovery").checked, solo_este_pc: $("ajAlpacaLocal").checked},
+    web: {puerto: Math.round(num("ajPuertoWeb", 8241)), solo_este_pc: $("ajWebLocal").checked, abrir_navegador: $("ajNavegador").checked},
+    registro: {activo: $("ajRegistro").checked, intervalo_s: Math.round(num("ajRegIntervalo", 60)), dias_guardar: Math.round(num("ajRegDias", 30))},
+  };
+  if (nuevo.permitir_escritura_real && !cfg.permitir_escritura_real &&
+      !confirm(T("¿Has confirmado el protocolo con sv241_prueba.py? Con esto el panel y N.I.N.A. podrán encender y apagar salidas del SV241 real.")))
+    return;
+  try { const r = await api("/api/config", nuevo); cfg = r.config; ponerIdioma(cfg.idioma || "es");
+        aviso(r.reiniciar_app ? "Guardado. Reinicia el programa para aplicar los cambios de N.I.N.A. y panel." : "Guardado."); }
+  catch(e){ aviso(e.message, true); }
+};
+
+/* ---------- editor de secuencias ---------- */
+let secEdit = null;
+function nombreActual(i){
+  const inp = $("ajN" + i); return inp ? (inp.value.trim() || "Libre") : (cfg.canales[i]?.nombre || "");
+}
+function pintarPasos(nombre){
+  const dest = $(nombre === "encendido" ? "ajPasosEncendido" : "ajPasosApagado");
+  const pasos = secEdit[nombre].pasos;
+  if (!pasos.length){ dest.innerHTML = '<p class="sub">Sin pasos.</p>'; return; }
+  dest.innerHTML = pasos.map((p, n) => {
+    const opciones = CANALES.map((c, i) => `<option value="${i}" ${i === p.canal ? "selected" : ""}>${esc(c)} · ${esc(nombreActual(i))}</option>`).join("");
+    let valor;
+    if (p.canal < 7) valor = `<select data-campo="valor" id="v${nombre}${n}"><option value="1" ${p.valor >= 0.5 ? "selected" : ""}>Encender</option><option value="0" ${p.valor < 0.5 ? "selected" : ""}>Apagar</option></select>`;
+    else valor = `<input type="number" data-campo="valor" id="v${nombre}${n}" min="0" max="${p.canal === 7 ? 15.3 : 100}" step="${p.canal === 7 ? 0.1 : 1}" value="${p.valor}">`;
+    return `<div class="paso" data-sec="${nombre}" data-n="${n}">
+      <div class="campo"><label class="num-paso" for="c${nombre}${n}">Paso ${n + 1} · salida</label><select data-campo="canal" id="c${nombre}${n}">${opciones}</select></div>
+      <div class="campo"><label class="num-paso" for="v${nombre}${n}">${p.canal < 7 ? "Acción" : p.canal === 7 ? "Voltios" : "Potencia %"}</label>${valor}</div>
+      <div class="campo"><label class="num-paso" for="e${nombre}${n}">Esperar después (s)</label><input type="number" data-campo="espera_s" id="e${nombre}${n}" min="0" max="600" step="1" value="${p.espera_s}"></div>
+      <div class="fila acciones" style="gap:6px">
+        <button class="btn-mini" type="button" data-mover="-1" aria-label="Subir paso ${n + 1}" ${n === 0 ? "disabled" : ""}>↑</button>
+        <button class="btn-mini" type="button" data-mover="1" aria-label="Bajar paso ${n + 1}" ${n === pasos.length - 1 ? "disabled" : ""}>↓</button>
+        <button class="btn-mini" type="button" data-quitar aria-label="Quitar paso ${n + 1}">✕</button>
+      </div></div>`;
+  }).join("");
+}
+for (const id of ["ajPasosEncendido", "ajPasosApagado"]){
+  $(id).addEventListener("change", ev => {
+    const fila = ev.target.closest(".paso"), campo = ev.target.dataset.campo; if (!fila || !campo) return;
+    const p = secEdit[fila.dataset.sec].pasos[+fila.dataset.n];
+    const v = parseFloat(ev.target.value);
+    if (campo === "canal"){ if (p.canal !== v){ p.canal = v; p.valor = v < 7 ? (fila.dataset.sec === "encendido" ? 1 : 0) : 0; } pintarPasos(fila.dataset.sec); }
+    else p[campo] = isNaN(v) ? 0 : v;
+  });
+  $(id).addEventListener("click", ev => {
+    const fila = ev.target.closest(".paso"); if (!fila) return;
+    const lista = secEdit[fila.dataset.sec].pasos, n = +fila.dataset.n;
+    if (ev.target.closest("[data-quitar]")) lista.splice(n, 1);
+    else if (ev.target.closest("[data-mover]")){ const d = +ev.target.closest("[data-mover]").dataset.mover; [lista[n], lista[n + d]] = [lista[n + d], lista[n]]; }
+    else return;
+    pintarPasos(fila.dataset.sec);
+  });
+}
+document.querySelectorAll("[data-anadir]").forEach(b => b.onclick = () => {
+  const nombre = b.dataset.anadir;
+  secEdit[nombre].pasos.push({canal: 0, valor: nombre === "encendido" ? 1 : 0, espera_s: 2});
+  pintarPasos(nombre);
+});
+$("ajNombres").addEventListener("change", () => { if (secEdit){ pintarPasos("encendido"); pintarPasos("apagado"); } });
+
+/* ---------- panel ---------- */
+function tarjetaSensor(et, val, ud, nota, clase=""){
+  return `<div class="tarjeta sensor"><div class="et">${esc(et)}</div><div class="val">${val}<small> ${esc(ud)}</small></div><div class="nota ${clase}">${esc(nota)}</div></div>`;
+}
+function pintarPanel(e){
+  const d = e.datos || {}, s = d.sensores || {}, conectado = e.estado_conexion === "conectado";
+  const escribir = conectado && e.escritura_permitida;
+  $("bandaSimulador").hidden = !e.simulado;
+  $("bandaEscritura").hidden = !(conectado && !e.simulado && !e.escritura_permitida);
+  $("bandaError").hidden = e.estado_conexion !== "error"; $("bandaError").textContent = e.mensaje;
+  $("subtitulo").textContent = "SVBONY SV241 Pro" + (e.descripcion ? " · " + e.descripcion : "");
+
+  const margen = s.margen_lente;
+  $("sensores").innerHTML =
+    tarjetaSensor("Tensión de entrada", fmt(s.tension, 2), "V", s.tension == null ? "" : s.tension < 11.5 ? "Baja" : "Correcta", s.tension != null && s.tension < 11.5 ? "aviso" : "") +
+    tarjetaSensor("Potencia", fmt(s.potencia, 1), "", "Valor bruto (pendiente de confirmar)") +
+    tarjetaSensor("Temperatura", fmt(s.temp_ambiente, 1), "°C", "Ambiente") +
+    tarjetaSensor("Humedad", fmt(s.humedad, 0), "%", s.humedad > 90 ? "Muy alta" : "Relativa", s.humedad > 90 ? "aviso" : "") +
+    tarjetaSensor("Punto de rocío", fmt(s.punto_rocio, 1), "°C", "Fórmula de Magnus") +
+    tarjetaSensor("Lente", fmt(s.temp_lente, 1), "°C", margen == null ? "" : (margen >= 0 ? "+" : "") + fmt(margen, 1) + " °C sobre el rocío", margen != null && margen < 2 ? "aviso" : "");
+
+  const canales = e.canales || [];
+  let html = "";
+  for (let i = 0; i < 7; i++){
+    const c = canales[i] || {nombre:"", visible:true}; if (!c.visible) continue;
+    const on = !!(d.salidas && d.salidas[i]);
+    html += `<div class="salida ${on ? "on" : ""}"><div class="cab"><span>${esc(CANALES[i])}</span><span>${conectado ? (on ? "ENCENDIDA" : "apagada") : "—"}</span></div>
+      <span class="nom">${esc(c.nombre)}</span>
+      <div class="pie"><span style="font-size:13px;color:var(--tenue)">${i < 5 ? "12 V" : "USB"}</span>
+      <button class="interruptor" type="button" data-salida="${i}" aria-pressed="${on}" aria-label="${on ? "Apagar" : "Encender"} ${esc(c.nombre)}" ${escribir ? "" : "disabled"}><span></span></button></div></div>`;
+  }
+  $("salidas").innerHTML = html || '<p class="sub">Todas las salidas están ocultas (Ajustes › Salidas).</p>';
+  $("btnTodoOn").disabled = $("btnTodoOff").disabled = !escribir;
+
+  if (!arrastrando){
+    const cal = d.calentador || {}, calCanal = (e.calentador_cfg || {}).canal;
+    const reg = [
+      {id:7, nombre: canales[7]?.nombre, valor: d.regulable_v, max: 15.3, paso: 0.1, ud: "V", nota: "0 – 15,3 V", ruta: "/api/regulable", clave: "voltios"},
+      {id:8, nombre: canales[8]?.nombre, valor: d.pwm1_pct, max: 100, paso: 1, ud: "%", ruta: "/api/pwm"},
+      {id:9, nombre: canales[9]?.nombre, valor: d.pwm2_pct, max: 100, paso: 1, ud: "%", ruta: "/api/pwm"},
+    ];
+    $("regulables").innerHTML = reg.filter(r => canales[r.id]?.visible !== false).map(r => {
+      const auto = cal.auto && r.id === calCanal;
+      return `<div class="regla"><div class="cab"><label for="reg${r.id}">${esc(CANALES[r.id])} · ${esc(r.nombre)}</label>
+        <span class="num">${fmt(r.valor, r.ud === "V" ? 1 : 0)} ${r.ud}</span></div>
+        <input type="range" id="reg${r.id}" data-reg="${r.id}" min="0" max="${r.max}" step="${r.paso}" value="${r.valor ?? 0}" ${escribir && !auto ? "" : "disabled"}>
+        <span class="nota">${auto ? "Lo controla el calentador automático" : (r.nota || "0 – 100 %")}</span></div>`;
+    }).join("");
+  }
+  const cal = d.calentador || {};
+  $("btnAuto").setAttribute("aria-pressed", !!cal.auto); $("btnAuto").disabled = !conectado;
+  $("notaAuto").textContent = cal.auto
+    ? `${CANALES[cal.canal] || ""} · objetivo ${fmt(cal.objetivo, 1)} °C · ${cal.pct ?? 0} % · ${cal.estado}`
+    : "Desactivado: la banda se ajusta a mano.";
+
+  const sec = e.secuencia;
+  $("btnSecOn").disabled = $("btnSecOff").disabled = !escribir || !!sec;
+  $("btnSecCancelar").hidden = !sec;
+  const sc = cfg ? cfg.secuencias : null;
+  $("notaSec").textContent = sec ? `En marcha (${sec.nombre}): ${sec.texto}`
+    : !conectado ? "Esperando conexión con el SV241."
+    : !e.escritura_permitida ? "Bloqueadas hasta permitir las órdenes en Ajustes › Conexión."
+    : sc ? `Encendido: ${sc.encendido.pasos.length} pasos${sc.encendido.al_iniciar ? " · se ejecuta al arrancar" : ""}${sc.encendido.al_conectar_alpaca ? " · y al conectar N.I.N.A." : ""}. Apagado: ${sc.apagado.pasos.length} pasos.` : "";
+  const ahora = Date.now() / 1000;
+  $("diag").innerHTML = [
+    ["Estado", e.mensaje], ["Puerto", e.puerto || "—"],
+    ["Órdenes", e.escritura_permitida ? "permitidas" : "bloqueadas"],
+    ["Cliente Alpaca", e.alpaca_clientes ? "conectado" : "sin cliente"],
+    ["Última lectura", d.t ? "hace " + Math.max(0, Math.round(ahora - d.t)) + " s" : "—"],
+  ].map(([k,v]) => `<div class="diag"><span>${esc(k)}</span><span>${esc(v)}</span></div>`).join("");
+
+  const pc = $("pConexion");
+  pc.className = "punto " + ({conectado:"ok", conectando:"aviso", error:"error"}[e.estado_conexion] || "");
+  $("tConexion").textContent = conectado ? (e.simulado ? "Simulador" : e.puerto + " · conectado") : e.estado_conexion === "conectando" ? "Conectando…" : "Sin conexión";
+  if (cfg){
+    $("pastillaAlpaca").hidden = !cfg.alpaca.activo;
+    $("pAlpaca").className = "punto " + (e.alpaca_clientes ? "ok" : "");
+    $("tAlpaca").textContent = "Alpaca :" + cfg.alpaca.puerto + (e.alpaca_clientes ? " · N.I.N.A. conectado" : " · esperando");
+  }
+}
+$("salidas").addEventListener("click", ev => {
+  const b = ev.target.closest("[data-salida]"); if (!b || b.disabled) return;
+  orden("/api/salida", {canal: +b.dataset.salida, encendida: b.getAttribute("aria-pressed") !== "true"});
+});
+$("regulables").addEventListener("pointerdown", ev => { if (ev.target.matches("[data-reg]")) arrastrando = true; });
+$("regulables").addEventListener("input", ev => {
+  const r = ev.target; if (!r.matches("[data-reg]")) return;
+  arrastrando = true;
+  r.closest(".regla").querySelector(".num").textContent = fmt(r.value, r.dataset.reg === "7" ? 1 : 0) + (r.dataset.reg === "7" ? " V" : " %");
+});
+$("regulables").addEventListener("change", ev => {
+  const r = ev.target; if (!r.matches("[data-reg]")) return;
+  arrastrando = false;
+  const id = +r.dataset.reg;
+  orden(id === 7 ? "/api/regulable" : "/api/pwm", id === 7 ? {voltios: +r.value} : {canal: id, pct: +r.value});
+});
+$("btnAuto").onclick = () => orden("/api/calentador", {auto: $("btnAuto").getAttribute("aria-pressed") !== "true"});
+$("btnSecOn").onclick = () => orden("/api/secuencia", {accion: "encendido"});
+$("btnSecOff").onclick = () => { if (confirm(T("¿Ejecutar la secuencia de apagado? Se apagarán la cámara y la montura."))) orden("/api/secuencia", {accion: "apagado"}); };
+$("btnSecCancelar").onclick = () => orden("/api/secuencia", {accion: "cancelar"});
+$("btnTodoOn").onclick = () => orden("/api/todas", {encendida: true});
+$("btnTodoOff").onclick = () => { if (confirm(T("¿Apagar todas las salidas? Se apagarán la montura y las cámaras."))) orden("/api/todas", {encendida: false}); };
+
+/* ---------- gráfica ---------- */
+async function pintarGrafica(){
+  let pts;
+  try { pts = (await api("/api/historial?min=" + $("selMinutos").value)).puntos; } catch(e){ return; }
+  const g = $("grafica");
+  const series = [["ta","var(--acento)",""],["pr","var(--aviso)",""],["tl","var(--lente)","5 4"]];
+  const vals = pts.flatMap(p => [p.ta, p.pr, p.tl]).filter(v => v != null);
+  if (pts.length < 2 || !vals.length){ g.innerHTML = '<text x="300" y="95" text-anchor="middle" fill="currentColor" font-size="14">Recogiendo datos…</text>'; $("ejeMax").textContent = $("ejeMin").textContent = ""; return; }
+  const mn = Math.floor(Math.min(...vals) - 1), mx = Math.ceil(Math.max(...vals) + 1);
+  const t0 = pts[0].t, t1 = pts[pts.length-1].t || t0 + 1;
+  const x = t => ((t - t0) / Math.max(1, t1 - t0)) * 600, y = v => 170 - ((v - mn) / (mx - mn)) * 160;
+  let html = [45, 90, 135].map(yy => `<line x1="0" y1="${yy}" x2="600" y2="${yy}" stroke="var(--borde)" stroke-width="1"/>`).join("");
+  for (const [k, color, dash] of series){
+    const linea = pts.filter(p => p[k] != null).map(p => x(p.t).toFixed(1) + "," + y(p[k]).toFixed(1)).join(" ");
+    html += `<polyline points="${linea}" fill="none" stroke="${color}" stroke-width="2.5" ${dash ? `stroke-dasharray="${dash}"` : ""} vector-effect="non-scaling-stroke"/>`;
+  }
+  g.innerHTML = html; $("ejeMax").textContent = mx + " °C"; $("ejeMin").textContent = mn + " °C";
+}
+$("selMinutos").onchange = pintarGrafica;
+
+async function pintarEventos(){
+  try {
+    const ev = (await api("/api/eventos")).eventos.slice().reverse();
+    $("eventos").innerHTML = ev.map(x => `<div class="${esc(x.nivel)}">${new Date(x.t*1000).toLocaleTimeString(loc())} · ${esc(x.texto)}</div>`).join("") || '<span class="sub">Sin sucesos</span>';
+  } catch(e){}
+}
+
+/* ---------- bucle ---------- */
+async function refrescar(){
+  try { ultimo = await api("/api/estado"); if (!$("vistaPanel").hidden) pintarPanel(ultimo); else pintarCabecera(ultimo); }
+  catch(e){ $("pConexion").className = "punto error"; $("tConexion").textContent = "Programa cerrado"; }
+}
+function pintarCabecera(e){
+  $("pConexion").className = "punto " + ({conectado:"ok", conectando:"aviso", error:"error"}[e.estado_conexion] || "");
+  $("tConexion").textContent = e.estado_conexion === "conectado" ? (e.simulado ? "Simulador" : e.puerto + " · conectado") : "Sin conexión";
+}
+async function iniciar(){
+  try { const r = await api("/api/config"); cfg = r.config; info = r.info; }
+  catch(e){ aviso("No se puede contactar con el programa", true); return; }
+  ponerIdioma(cfg.idioma || "es");
+  $("pieInfo").textContent = "v" + info.version;
+  enrutar();
+  await refrescar(); pintarGrafica(); pintarEventos();
+  window._intRefresco = setInterval(refrescar, 2000);
+  window._intGrafica = setInterval(() => { if (!$("vistaPanel").hidden){ pintarGrafica(); pintarEventos(); } }, 10000);
+}
+iniciar();
+</script>
+</body>
+</html>
