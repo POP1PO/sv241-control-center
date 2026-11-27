@@ -9,6 +9,10 @@ import threading
 import uuid
 from pathlib import Path
 
+from .solar import SUCESOS as SUCESOS_SOL
+
+ACCIONES_AUTO = ["encendido", "apagado", "calentador_on", "calentador_off", "nina"]
+
 NOMBRES_CANALES = ["DC1", "DC2", "DC3", "DC4", "DC5", "USB-C + USB 1/2", "USB 3/4/5",
                    "Salida regulable", "PWM1", "PWM2"]
 
@@ -56,6 +60,22 @@ POR_DEFECTO = {
         "ejecutar_secuencia": False,
         "espera_max_s": 180,        # si el SV241 no conecta, abrir N.I.N.A. igualmente tras este tiempo
     },
+    # Lugar de observación: para la puesta de sol y los crepúsculos (y el mapa)
+    "ubicacion": {"lat": 0.0, "lon": 0.0, "alt": 0.0, "desde_gps": True},
+    # GPS por USB (VK-172 u otro NMEA) o reenviado por el módulo de sensores
+    "gps": {"puerto": "", "baudios": 9600, "ajustar_hora": False},
+    # Módulo ESP32 + MPU6050: inclinómetro y detector de movimiento
+    "modulo": {"puerto": "", "baudios": 115200, "umbral_mg": 50.0, "eje": "x", "cero": 0.0},
+    # Acciones automáticas según el Sol: suceso + minutos de desfase (negativo = antes)
+    "automatizacion": {"activo": False, "reglas": [
+        {"suceso": "fin_civil", "desfase_min": 0, "accion": "encendido"},
+        {"suceso": "inicio_civil", "desfase_min": 0, "accion": "apagado"},
+    ]},
+    "mqtt": {"activo": False, "servidor": "", "puerto": 1883, "usuario": "", "clave": "",
+             "prefijo": "sv241", "home_assistant": True, "intervalo_s": 10},
+    "actualizaciones": {"comprobar": True},
+    # Vigilante: vuelve a abrir el programa si se cierra solo o deja de responder (.exe)
+    "vigilante": {"activo": True},
     # Secuencias: pasos en orden. canal 0-6 -> valor 1/0 (encender/apagar),
     # canal 7 -> voltios, canales 8-9 -> %. espera_s = segundos antes del siguiente paso.
     "secuencias": {
@@ -122,6 +142,22 @@ def _normalizar(d: dict) -> dict:
             except (KeyError, TypeError, ValueError):
                 continue
         d["secuencias"][nombre]["pasos"] = pasos[:30]
+    reglas = []
+    for r in d["automatizacion"].get("reglas", []):
+        try:
+            if r["suceso"] in SUCESOS_SOL and r["accion"] in ACCIONES_AUTO:
+                reglas.append({"suceso": r["suceso"], "accion": r["accion"],
+                               "desfase_min": max(-600, min(600, int(r.get("desfase_min", 0))))})
+        except (KeyError, TypeError, ValueError):
+            continue
+    d["automatizacion"]["reglas"] = reglas[:20]
+    m = d["modulo"]
+    if m["eje"] not in ("x", "y", "z", "-x", "-y", "-z"):
+        m["eje"] = "x"
+    m["umbral_mg"] = max(5.0, min(2000.0, m["umbral_mg"]))
+    u = d["ubicacion"]
+    u["lat"] = max(-90.0, min(90.0, u["lat"]))
+    u["lon"] = max(-180.0, min(180.0, u["lon"]))
     return d
 
 

@@ -74,6 +74,13 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;font-si
 .info:hover,.info:focus{color:var(--acento,#4cc2ff);border-color:var(--acento,#4cc2ff);outline:none}
 #burbuja{position:fixed;z-index:9999;max-width:320px;padding:8px 10px;border-radius:8px;background:var(--card);color:var(--texto);
   border:1px solid var(--acento);font-size:13px;font-weight:400;line-height:1.4;box-shadow:0 6px 20px #0008;pointer-events:none}
+.obs{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.obs h3{margin:0 0 8px}
+.obs .bloque{border:1px solid var(--borde);border-radius:10px;padding:12px}
+.mapa{width:100%;height:170px;border:0;border-radius:8px;margin-top:8px;filter:saturate(.8)}
+.noche .mapa{filter:grayscale(1) brightness(.5) sepia(1) hue-rotate(-50deg) saturate(4)}
+.regla-auto{display:grid;grid-template-columns:2fr 1fr 2fr auto;gap:8px;align-items:end;margin-bottom:8px}
+@media (max-width:700px){.regla-auto{grid-template-columns:1fr 1fr}}
 .campo{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
 .campo label{font-weight:600;font-size:14px}
 .campo .ayuda{font-size:12px;color:var(--tenue)}
@@ -131,6 +138,7 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--acento);ou
   <div style="display:flex;flex-direction:column;gap:18px">
     <div class="aviso-banda" id="bandaSimulador" hidden>Modo simulador: los datos son de mentira. Elige el puerto del SV241 en Ajustes cuando la tengas conectada.</div>
     <div class="aviso-banda" id="bandaError" hidden></div>
+    <div class="aviso-banda" id="bandaActualizacion" hidden>Hay una versión nueva de SV241 Control Center. <a id="enlaceActualizacion" href="#" target="_blank" rel="noopener">Descargar</a></div>
 
     <section class="sensores" aria-label="Sensores" id="sensores"></section>
 
@@ -158,6 +166,27 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--acento);ou
           </div>
           <svg id="grafica" viewBox="0 0 600 180" width="100%" height="200" preserveAspectRatio="none" role="img" aria-label="Gráfica de temperaturas"></svg>
           <div class="fila" style="justify-content:space-between;font-size:12px;color:var(--tenue)"><span id="ejeMax"></span><span id="ejeMin"></span></div>
+        </section>
+        <section class="tarjeta" aria-label="Observatorio">
+          <h2>Observatorio</h2>
+          <div class="obs">
+            <div class="bloque">
+              <h3>Sol y crepúsculos</h3>
+              <div id="obsSol"><p class="sub">Indica tu ubicación en Ajustes › Observatorio (o conecta el GPS).</p></div>
+            </div>
+            <div class="bloque">
+              <h3>GPS y ubicación</h3>
+              <div id="obsGps"></div>
+              <div class="fila" style="margin-top:8px"><button class="btn" type="button" id="btnHoraGps">Ajustar la hora de Windows</button></div>
+              <iframe class="mapa" id="obsMapa" title="Mapa" hidden loading="lazy"></iframe>
+            </div>
+            <div class="bloque">
+              <h3>Inclinación y movimiento</h3>
+              <div id="obsModulo"></div>
+              <svg id="graficaMov" viewBox="0 0 300 80" width="100%" height="90" preserveAspectRatio="none" role="img" aria-label="Gráfica de movimiento"></svg>
+              <div class="fila" style="margin-top:6px"><button class="btn" type="button" id="btnCero">Poner la inclinación a cero</button></div>
+            </div>
+          </div>
         </section>
       </div>
 
@@ -242,6 +271,8 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--acento);ou
       <button class="btn" type="button" data-sec="secuencias">Secuencias</button>
       <button class="btn" type="button" data-sec="calentador">Calentador</button>
       <button class="btn" type="button" data-sec="servidores">N.I.N.A. y panel</button>
+      <button class="btn" type="button" data-sec="observatorio">Observatorio</button>
+      <button class="btn" type="button" data-sec="domotica">Domótica</button>
       <button class="btn" type="button" data-sec="registro">Registro</button>
       <button class="btn" type="button" data-sec="acerca">Acerca de</button>
     </div>
@@ -314,6 +345,58 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--acento);ou
       <p class="sub">Los cambios de esta sección se aplican al reiniciar el programa.</p>
     </div>
 
+    <div data-seccion="observatorio" hidden>
+      <h2>Ubicación</h2>
+      <div class="campo"><label class="check"><input type="checkbox" id="ajUbiGps"> Usar la posición del GPS cuando tenga señal</label></div>
+      <div class="fila" style="align-items:flex-end">
+        <div class="campo"><label for="ajLat">Latitud (°)</label><input type="number" id="ajLat" step="0.0001" min="-90" max="90"></div>
+        <div class="campo"><label for="ajLon">Longitud (°)</label><input type="number" id="ajLon" step="0.0001" min="-180" max="180"></div>
+        <div class="campo"><label for="ajAlt">Altitud (m)</label><input type="number" id="ajAlt" step="1"></div>
+      </div>
+      <span class="ayuda">Norte y este en positivo; oeste en negativo (Vila-real ≈ 39.94, -0.10).</span>
+
+      <h2 style="margin-top:20px">GPS</h2>
+      <div class="fila" style="align-items:flex-end">
+        <div class="campo"><label for="ajGpsPuerto">Puerto del GPS</label><select id="ajGpsPuerto"></select></div>
+        <div class="campo"><label for="ajGpsBaudios">Velocidad (baudios)</label><select id="ajGpsBaudios"><option>4800</option><option>9600</option><option>38400</option><option>115200</option></select></div>
+      </div>
+      <div class="campo"><label class="check"><input type="checkbox" id="ajGpsHora"> Ajustar la hora de Windows con el GPS automáticamente</label>
+        <span class="ayuda">Windows solo deja cambiar la hora si el programa se abre como administrador.</span></div>
+
+      <h2 style="margin-top:20px">Módulo de inclinación y movimiento</h2>
+      <div class="fila" style="align-items:flex-end">
+        <div class="campo"><label for="ajModPuerto">Puerto del módulo</label><select id="ajModPuerto"></select></div>
+        <div class="campo"><label for="ajModUmbral">Umbral de movimiento (mg)</label><input type="number" id="ajModUmbral" min="5" max="2000" step="5"></div>
+        <div class="campo"><label for="ajModEje">Eje del tubo</label><select id="ajModEje"><option value="x">X</option><option value="-x">−X</option><option value="y">Y</option><option value="-y">−Y</option><option value="z">Z</option><option value="-z">−Z</option></select></div>
+      </div>
+      <span class="ayuda">El firmware del módulo (ESP32 + MPU6050) está en la carpeta firmware/modulo_sensores del repositorio.</span>
+
+      <h2 style="margin-top:20px">Acciones automáticas según el Sol</h2>
+      <div class="campo"><label class="check"><input type="checkbox" id="ajAuto"> Activar las acciones automáticas</label></div>
+      <div id="ajReglas"></div>
+      <button class="btn" type="button" id="ajReglaNueva">Añadir acción</button>
+    </div>
+
+    <div data-seccion="domotica" hidden>
+      <h2>MQTT (Home Assistant, Node-RED…)</h2>
+      <div class="campo"><label class="check"><input type="checkbox" id="ajMqtt"> Conectar a un servidor MQTT</label></div>
+      <div class="fila" style="align-items:flex-end">
+        <div class="campo"><label for="ajMqttServidor">Servidor</label><input type="text" id="ajMqttServidor" placeholder="192.168.1.10"></div>
+        <div class="campo"><label for="ajMqttPuerto">Puerto</label><input type="number" id="ajMqttPuerto" min="1" max="65535"></div>
+      </div>
+      <div class="fila" style="align-items:flex-end">
+        <div class="campo"><label for="ajMqttUsuario">Usuario</label><input type="text" id="ajMqttUsuario" autocomplete="off"></div>
+        <div class="campo"><label for="ajMqttClave">Contraseña</label><input type="password" id="ajMqttClave" autocomplete="new-password"></div>
+      </div>
+      <div class="fila" style="align-items:flex-end">
+        <div class="campo"><label for="ajMqttPrefijo">Prefijo de los temas</label><input type="text" id="ajMqttPrefijo"></div>
+        <div class="campo"><label for="ajMqttIntervalo">Publicar cada (segundos)</label><input type="number" id="ajMqttIntervalo" min="2" max="3600"></div>
+      </div>
+      <div class="campo"><label class="check"><input type="checkbox" id="ajMqttHA"> Anunciar sensores e interruptores a Home Assistant</label></div>
+      <p class="sub" id="ajMqttEstado"></p>
+      <p class="sub">Temas: <code>prefijo/estado</code> (datos), <code>prefijo/salida/N/set</code> con ON u OFF, <code>prefijo/secuencia/set</code> con encendido, apagado o cancelar.</p>
+    </div>
+
     <div data-seccion="registro" hidden>
       <h2>Registro de datos</h2>
       <div class="campo"><label class="check"><input type="checkbox" id="ajRegistro"> Guardar un registro CSV (un archivo por día)</label></div>
@@ -329,6 +412,9 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--acento);ou
       <h2 style="margin-top:22px">Programa</h2>
       <div class="campo" id="filaInicio"><label class="check"><input type="checkbox" id="ajInicio"> Iniciar con Windows</label>
         <span class="ayuda">Arranca en segundo plano al iniciar sesión, sin abrir el navegador. N.I.N.A. lo encuentra listo.</span></div>
+      <div class="campo"><label class="check"><input type="checkbox" id="ajActualizaciones"> Avisar cuando haya una versión nueva</label></div>
+      <div class="fila" style="margin-bottom:10px"><button class="btn" type="button" id="ajComprobarAct">Comprobar ahora</button><span class="sub" id="ajActEstado"></span></div>
+      <div class="campo"><label class="check"><input type="checkbox" id="ajVigilante"> Vigilante: volver a abrir el programa si se cierra solo o se cuelga</label></div>
       <p class="sub">Cierra el programa: el panel y N.I.N.A. dejarán de funcionar hasta volver a abrirlo.</p>
       <div class="fila" style="margin-top:8px"><button class="btn" type="button" id="ajSalir">Cerrar el programa</button>
         <button class="btn" type="button" id="ajDesinstalar" hidden>Desinstalar</button></div>
@@ -488,6 +574,108 @@ const EN_UI = {
   "SVBONY SV241 Pro · {d}": "SVBONY SV241 Pro · {d}",
   "{m} · ahora mismo está abierto": "{m} · it is open right now",
   // --- idioma y programa (nuevo) ---
+  "Observatorio": "Observatory",
+  "Sol y crepúsculos": "Sun and twilight",
+  "GPS y ubicación": "GPS and location",
+  "Inclinación y movimiento": "Tilt and motion",
+  "Ajustar la hora de Windows": "Set the Windows clock",
+  "Poner la inclinación a cero": "Zero the tilt",
+  "Indica tu ubicación en Ajustes › Observatorio (o conecta el GPS).": "Enter your location in Settings › Observatory (or connect the GPS).",
+  "Hay una versión nueva de SV241 Control Center.": "A new version of SV241 Control Center is available.",
+  "Descargar": "Download",
+  "Domótica": "Home automation",
+  "Ubicación": "Location",
+  "Usar la posición del GPS cuando tenga señal": "Use the GPS position when it has a fix",
+  "Latitud (°)": "Latitude (°)",
+  "Longitud (°)": "Longitude (°)",
+  "Altitud (m)": "Altitude (m)",
+  "Norte y este en positivo; oeste en negativo (Vila-real ≈ 39.94, -0.10).": "North and east positive; west negative (Vila-real ≈ 39.94, -0.10).",
+  "GPS": "GPS",
+  "Puerto del GPS": "GPS port",
+  "Ajustar la hora de Windows con el GPS automáticamente": "Set the Windows clock from the GPS automatically",
+  "Windows solo deja cambiar la hora si el programa se abre como administrador.": "Windows only allows changing the clock if the program runs as administrator.",
+  "Módulo de inclinación y movimiento": "Tilt and motion module",
+  "Puerto del módulo": "Module port",
+  "Umbral de movimiento (mg)": "Motion threshold (mg)",
+  "Eje del tubo": "Tube axis",
+  "El firmware del módulo (ESP32 + MPU6050) está en la carpeta firmware/modulo_sensores del repositorio.": "The module firmware (ESP32 + MPU6050) is in the firmware/modulo_sensores folder of the repository.",
+  "Acciones automáticas según el Sol": "Automatic actions based on the Sun",
+  "Activar las acciones automáticas": "Enable automatic actions",
+  "Añadir acción": "Add action",
+  "MQTT (Home Assistant, Node-RED…)": "MQTT (Home Assistant, Node-RED…)",
+  "Conectar a un servidor MQTT": "Connect to an MQTT server",
+  "Servidor": "Server",
+  "Usuario": "User",
+  "Contraseña": "Password",
+  "Prefijo de los temas": "Topic prefix",
+  "Publicar cada (segundos)": "Publish every (seconds)",
+  "Anunciar sensores e interruptores a Home Assistant": "Announce sensors and switches to Home Assistant",
+  "Temas:": "Topics:",
+  "(datos),": "(data),",
+  "con ON u OFF,": "with ON or OFF,",
+  "con encendido, apagado o cancelar.": "with encendido, apagado or cancelar.",
+  "Avisar cuando haya una versión nueva": "Notify me when a new version is available",
+  "Comprobar ahora": "Check now",
+  "Vigilante: volver a abrir el programa si se cierra solo o se cuelga": "Watchdog: reopen the program if it closes by itself or hangs",
+  "Puesta de sol": "Sunset",
+  "Fin del crepúsculo civil": "End of civil twilight",
+  "Fin del crepúsculo náutico": "End of nautical twilight",
+  "Fin del crepúsculo astronómico": "End of astronomical twilight",
+  "Inicio del crepúsculo astronómico": "Start of astronomical twilight",
+  "Inicio del crepúsculo náutico": "Start of nautical twilight",
+  "Inicio del crepúsculo civil": "Start of civil twilight",
+  "Salida del sol": "Sunrise",
+  "Secuencia de encendido": "Power-on sequence",
+  "Secuencia de apagado": "Power-off sequence",
+  "Activar el calentador automático": "Enable the automatic heater",
+  "Desactivar el calentador automático": "Disable the automatic heater",
+  "Abrir N.I.N.A.": "Open N.I.N.A.",
+  "Es de día": "Daytime",
+  "Crepúsculo civil": "Civil twilight",
+  "Crepúsculo náutico": "Nautical twilight",
+  "Crepúsculo astronómico": "Astronomical twilight",
+  "Noche cerrada": "Full night",
+  "Ahora": "Now",
+  "Sol a {a}°": "Sun at {a}°",
+  "Acciones automáticas": "Automatic actions",
+  "Acciones automáticas (desactivadas)": "Automatic actions (disabled)",
+  "Sin GPS configurado (Ajustes › Observatorio).": "No GPS configured (Settings › Observatory).",
+  "Esperando datos del GPS en {p}…": "Waiting for GPS data on {p}…",
+  "Señal": "Signal",
+  "{n} satélites": "{n} satellites",
+  "Buscando satélites ({n})": "Searching for satellites ({n})",
+  "Latitud": "Latitude",
+  "Longitud": "Longitude",
+  "Altitud": "Altitude",
+  "N": "N",
+  "S": "S",
+  "E": "E",
+  "O": "W",
+  "Reloj del PC": "PC clock",
+  "en hora": "on time",
+  "{s} s de diferencia": "{s} s off",
+  "Ubicación usada": "Location used",
+  "manual": "manual",
+  "Sin módulo configurado (Ajustes › Observatorio).": "No module configured (Settings › Observatory).",
+  "Esperando datos del módulo en {p}…": "Waiting for module data on {p}…",
+  "Inclinación": "Tilt",
+  "Movimiento ahora": "Motion now",
+  "Golpes (10 min)": "Bumps (10 min)",
+  "Último golpe": "Last bump",
+  "Inclinación puesta a cero.": "Tilt zeroed.",
+  "Ninguno": "None",
+  "Sin acciones.": "No actions.",
+  "Cuándo": "When",
+  "Minutos (+/−)": "Minutes (+/−)",
+  "Qué hacer": "What to do",
+  "Quitar acción {n}": "Remove action {n}",
+  "Conectado al servidor MQTT.": "Connected to the MQTT server.",
+  "Sin conexión con el servidor MQTT: {e}": "No connection to the MQTT server: {e}",
+  "No se pudo comprobar (sin internet o repositorio privado).": "Couldn't check (no internet or private repository).",
+  "Hay una versión nueva (compilación {n}).": "A new version is available (build {n}).",
+  "Tienes la última versión.": "You have the latest version.",
+  "Gráfica de movimiento": "Motion chart",
+  "Mapa": "Map",
   "Idioma / Language": "Idioma / Language", "Ayuda": "Help",
   "Idioma del panel, de los sucesos y de los nombres en N.I.N.A.": "Language of the panel, the events and the names in N.I.N.A.",
   "Iniciar con Windows": "Start with Windows",
@@ -510,7 +698,12 @@ const EN_PATRONES = Object.keys(EN_UI).filter(k => k.includes("{")).map(k => {
 });
 let idioma = "es";
 try { idioma = localStorage.getItem("sv241_idioma") === "en" ? "en" : "es"; } catch(e){}
-function T(es){
+function T(es, campos){
+  if (campos){
+    let r = T(es);
+    for (const [k, v] of Object.entries(campos)) r = String(r).split("{" + k + "}").join(v);
+    return r;
+  }
   if (idioma !== "en" || es == null) return es;
   const s = String(es), k = s.trim();
   if (!k) return s;
@@ -690,6 +883,21 @@ $("asisSiguiente").onclick = async () => {
 
 /* ---------- ayudas al pasar el ratón ---------- */
 const AYUDA = {
+"UbiGps": "Si hay GPS con señal, se usa su posición; si no, la que escribas abajo.",
+"Lat": "Latitud de tu observatorio en grados decimales. Sirve para calcular la puesta de sol y los crepúsculos.",
+"Lon": "Longitud en grados decimales. Al oeste de Greenwich es negativa.",
+"GpsPuerto": "Puerto COM del GPS USB (VK-172 u otro). Si el GPS va en el módulo ESP32, elige aquí el mismo puerto que el módulo.",
+"GpsHora": "Si el reloj del PC se desvía más de 2 s, lo corrige con la hora del GPS (como mucho una vez por hora).",
+"ModPuerto": "Puerto COM del módulo ESP32 con el MPU6050.",
+"ModUmbral": "Sacudida mínima que cuenta como golpe, en milésimas de g. 50 mg va bien; súbelo si salta con el viento normal.",
+"ModEje": "Eje del sensor que va paralelo al tubo. Si la inclinación sale negativa apuntando arriba, cambia el signo.",
+"Auto": "Ejecuta las acciones de la lista a la hora del suceso del Sol, más o menos los minutos indicados.",
+"Mqtt": "Envía los datos a tu domótica y acepta órdenes desde ella.",
+"MqttServidor": "Dirección del servidor MQTT (por ejemplo, el de Home Assistant).",
+"MqttPrefijo": "Comienzo de todos los temas MQTT. Cámbialo si tienes más de una caja.",
+"MqttHA": "Home Assistant crea solo el dispositivo con sus sensores e interruptores.",
+"Actualizaciones": "Mira en GitHub cada 6 horas si hay una compilación nueva y lo avisa en el panel.",
+"Vigilante": "Si el programa se cierra por un error o deja de responder un minuto, se vuelve a abrir solo. Se aplica al reiniciar.",
 "Idioma": "Idioma del panel, de los avisos y de los nombres que ve N.I.N.A. Los nombres de N.I.N.A. cambian al reiniciar el programa.",
 "Puertos": "Puerto USB (COM) donde está enchufado el SV241. «Automático» lo busca solo cada vez que arranca: es lo más cómodo si no tienes otros aparatos con chip CH340.",
 "Probar": "Abre el puerto elegido y comprueba que responde un SV241. Cierra antes N.I.N.A. y el programa de SVBONY.",
@@ -730,6 +938,21 @@ const AYUDA = {
 "Asistente": "Vuelve a mostrar los tres pasos de la primera configuración."
 };
 Object.assign(EN_UI, {
+"Si hay GPS con señal, se usa su posición; si no, la que escribas abajo.": "If the GPS has a fix its position is used; otherwise the one you type below.",
+"Latitud de tu observatorio en grados decimales. Sirve para calcular la puesta de sol y los crepúsculos.": "Latitude of your observatory in decimal degrees. Used to work out sunset and twilight.",
+"Longitud en grados decimales. Al oeste de Greenwich es negativa.": "Longitude in decimal degrees. West of Greenwich it is negative.",
+"Puerto COM del GPS USB (VK-172 u otro). Si el GPS va en el módulo ESP32, elige aquí el mismo puerto que el módulo.": "COM port of the USB GPS (VK-172 or other). If the GPS is on the ESP32 module, choose the module's port here too.",
+"Si el reloj del PC se desvía más de 2 s, lo corrige con la hora del GPS (como mucho una vez por hora).": "If the PC clock drifts more than 2 s, it is corrected with GPS time (at most once an hour).",
+"Puerto COM del módulo ESP32 con el MPU6050.": "COM port of the ESP32 module with the MPU6050.",
+"Sacudida mínima que cuenta como golpe, en milésimas de g. 50 mg va bien; súbelo si salta con el viento normal.": "Smallest jolt that counts as a bump, in thousandths of g. 50 mg works well; raise it if normal wind triggers it.",
+"Eje del sensor que va paralelo al tubo. Si la inclinación sale negativa apuntando arriba, cambia el signo.": "Sensor axis parallel to the tube. If the tilt is negative when pointing up, change the sign.",
+"Ejecuta las acciones de la lista a la hora del suceso del Sol, más o menos los minutos indicados.": "Runs the actions in the list at the time of the Sun event, plus or minus the given minutes.",
+"Envía los datos a tu domótica y acepta órdenes desde ella.": "Sends the data to your home automation and accepts commands from it.",
+"Dirección del servidor MQTT (por ejemplo, el de Home Assistant).": "Address of the MQTT server (for example the Home Assistant one).",
+"Comienzo de todos los temas MQTT. Cámbialo si tienes más de una caja.": "Start of all MQTT topics. Change it if you have more than one box.",
+"Home Assistant crea solo el dispositivo con sus sensores e interruptores.": "Home Assistant creates the device with its sensors and switches by itself.",
+"Mira en GitHub cada 6 horas si hay una compilación nueva y lo avisa en el panel.": "Checks GitHub every 6 hours for a new build and shows a notice in the panel.",
+"Si el programa se cierra por un error o deja de responder un minuto, se vuelve a abrir solo. Se aplica al reiniciar.": "If the program crashes or stops responding for a minute, it reopens by itself. Applies after a restart.",
 "Idioma del panel, de los avisos y de los nombres que ve N.I.N.A. Los nombres de N.I.N.A. cambian al reiniciar el programa.": "Language of the panel, the messages and the names N.I.N.A. sees. N.I.N.A. names change after restarting the program.",
 "Puerto USB (COM) donde está enchufado el SV241. «Automático» lo busca solo cada vez que arranca: es lo más cómodo si no tienes otros aparatos con chip CH340.": "USB (COM) port where the SV241 is plugged in. “Automatic” finds it by itself at every start: easiest if you have no other CH340 devices.",
 "Abre el puerto elegido y comprueba que responde un SV241. Cierra antes N.I.N.A. y el programa de SVBONY.": "Opens the chosen port and checks that an SV241 answers. Close N.I.N.A. and the SVBONY app first.",
@@ -851,6 +1074,7 @@ async function abrirAjustes(){
   $("ajResultado").className = "resultado";
   $("ajBaudios").value = String(cfg.baudios); $("ajIntervalo").value = cfg.intervalo_s;
   pintarNombres("ajNombres", "aj", cfg.canales);
+  cargarAjustesObservatorio();
   secEdit = JSON.parse(JSON.stringify(cfg.secuencias));
   $("ajSecInicio").checked = secEdit.encendido.al_iniciar; $("ajSecAlpaca").checked = secEdit.encendido.al_conectar_alpaca;
   pintarPasos("encendido"); pintarPasos("apagado");
@@ -902,11 +1126,152 @@ $("ajGuardar").onclick = async () => {
     alpaca: {activo: $("ajAlpaca").checked, puerto: Math.round(num("ajPuertoAlpaca", 11112)), discovery: $("ajDiscovery").checked, solo_este_pc: $("ajAlpacaLocal").checked},
     web: {puerto: Math.round(num("ajPuertoWeb", 8241)), solo_este_pc: $("ajWebLocal").checked, abrir_navegador: $("ajNavegador").checked},
     registro: {activo: $("ajRegistro").checked, intervalo_s: Math.round(num("ajRegIntervalo", 60)), dias_guardar: Math.round(num("ajRegDias", 30))},
+    ...leerAjustesObservatorio(num),
   };
   try { const r = await api("/api/config", nuevo); cfg = r.config; ponerIdioma(cfg.idioma || "es");
         aviso(r.reiniciar_app ? "Guardado. Reinicia el programa para aplicar los cambios de N.I.N.A. y panel." : "Guardado."); }
   catch(e){ aviso(e.message, true); }
 };
+
+
+/* ---------- observatorio ---------- */
+const SUCESOS = {puesta_sol:"Puesta de sol", fin_civil:"Fin del crepúsculo civil", fin_nautico:"Fin del crepúsculo náutico",
+  fin_astronomico:"Fin del crepúsculo astronómico", inicio_astronomico:"Inicio del crepúsculo astronómico",
+  inicio_nautico:"Inicio del crepúsculo náutico", inicio_civil:"Inicio del crepúsculo civil", salida_sol:"Salida del sol"};
+const ACCIONES = {encendido:"Secuencia de encendido", apagado:"Secuencia de apagado", calentador_on:"Activar el calentador automático",
+  calentador_off:"Desactivar el calentador automático", nina:"Abrir N.I.N.A."};
+const FASES = {dia:"Es de día", civil:"Crepúsculo civil", nautico:"Crepúsculo náutico", astronomico:"Crepúsculo astronómico", noche:"Noche cerrada"};
+const hora = t => new Date(t * 1000).toLocaleTimeString(loc(), {hour:"2-digit", minute:"2-digit"});
+const coord = (v, pos, neg) => v == null ? "—" : Math.abs(v).toFixed(5) + "° " + T(v >= 0 ? pos : neg);
+let mapaClave = "";
+function filaDiag(k, v){ return `<div class="diag"><span>${esc(T(k))}</span><span>${esc(v)}</span></div>`; }
+function pintarObservatorio(o){
+  // Sol
+  const n = o.noche;
+  if (n){
+    const orden = Object.entries(n.sucesos).sort((a, b) => a[1] - b[1]);
+    let h = filaDiag("Ahora", T(FASES[n.fase]) + " · " + T("Sol a {a}°", {a: fmt(n.altura, 1)}));
+    h += orden.map(([k, t]) => filaDiag(SUCESOS[k], hora(t))).join("");
+    if (o.acciones.length){
+      h += `<h3 style="margin-top:10px">${esc(T(o.automatizacion ? "Acciones automáticas" : "Acciones automáticas (desactivadas)"))}</h3>`;
+      h += o.acciones.map(a => filaDiag(ACCIONES[a.accion], hora(a.t))).join("");
+    }
+    $("obsSol").innerHTML = h;
+  }
+  // GPS
+  const g = o.gps;
+  let hg;
+  if (!cfg.gps.puerto) hg = `<p class="sub">${esc(T("Sin GPS configurado (Ajustes › Observatorio)."))}</p>`;
+  else if (!g.activo) hg = `<p class="sub">${esc(T("Esperando datos del GPS en {p}…", {p: cfg.gps.puerto}))}</p>`;
+  else hg = filaDiag("Señal", g.fijo ? T("{n} satélites", {n: g.satelites}) : T("Buscando satélites ({n})", {n: g.satelites})) +
+    (g.fijo ? filaDiag("Latitud", coord(g.lat, "N", "S")) + filaDiag("Longitud", coord(g.lon, "E", "O")) + filaDiag("Altitud", fmt(g.alt, 0) + " m") : "") +
+    (g.desfase_s != null ? filaDiag("Reloj del PC", Math.abs(g.desfase_s) < 1 ? T("en hora") : T("{s} s de diferencia", {s: fmt(g.desfase_s, 1)})) : "");
+  if (n) hg += filaDiag("Ubicación usada", (n.fuente === "gps" ? T("GPS") : T("manual")) + " · " + n.lat.toFixed(3) + ", " + n.lon.toFixed(3));
+  $("obsGps").innerHTML = hg;
+  $("btnHoraGps").hidden = !(g.activo && g.fijo);
+  const m = $("obsMapa");
+  if (n){
+    const clave = n.lat.toFixed(3) + "," + n.lon.toFixed(3);
+    if (clave !== mapaClave){
+      mapaClave = clave; const d = 0.03;
+      m.src = `https://www.openstreetmap.org/export/embed.html?bbox=${n.lon-d},${n.lat-d},${n.lon+d},${n.lat+d}&layer=mapnik&marker=${n.lat},${n.lon}`;
+    }
+    m.hidden = false;
+  } else m.hidden = true;
+  // Módulo
+  const md = o.modulo;
+  if (!cfg.modulo.puerto) $("obsModulo").innerHTML = `<p class="sub">${esc(T("Sin módulo configurado (Ajustes › Observatorio)."))}</p>`;
+  else if (!md.activo) $("obsModulo").innerHTML = `<p class="sub">${esc(T("Esperando datos del módulo en {p}…", {p: cfg.modulo.puerto}))}</p>`;
+  else $("obsModulo").innerHTML = filaDiag("Inclinación", fmt(md.inclinacion, 1) + " °") +
+    filaDiag("Movimiento ahora", fmt(md.movimiento_mg, 0) + " mg") +
+    filaDiag("Golpes (10 min)", String(md.golpes_10min)) +
+    (md.ultimo_golpe ? filaDiag("Último golpe", hora(md.ultimo_golpe)) : "");
+  $("graficaMov").hidden = $("btnCero").hidden = !md.activo;
+  // Actualización
+  const ac = o.actualizaciones;
+  $("bandaActualizacion").hidden = !(ac && ac.hay_nueva && cfg.actualizaciones.comprobar);
+  if (ac) $("enlaceActualizacion").href = ac.url;
+}
+async function pintarMovimiento(){
+  if ($("graficaMov").hidden) return;
+  let d; try { d = await api("/api/movimiento"); } catch(e){ return; }
+  const g = $("graficaMov"), ahora = Date.now() / 1000, ventana = 600;
+  const y = v => 75 - Math.log10(Math.max(1, v)) / 3 * 70;          // escala logarítmica 1–1000 mg
+  const x = t => 300 - (ahora - t) / ventana * 300;
+  const pts = d.picos.filter(p => ahora - p[0] < ventana).map(p => x(p[0]).toFixed(1) + "," + y(p[1]).toFixed(1)).join(" ");
+  let h = `<line x1="0" y1="${y(d.umbral_mg)}" x2="300" y2="${y(d.umbral_mg)}" stroke="var(--aviso)" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>`;
+  h += `<polyline points="${pts}" fill="none" stroke="var(--acento)" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`;
+  h += d.eventos.filter(e => ahora - e[0] < ventana).map(e => `<circle cx="${x(e[0])}" cy="${y(e[1])}" r="3" fill="var(--error)"/>`).join("");
+  g.innerHTML = h;
+}
+async function refrescarObservatorio(){
+  if ($("vistaPanel").hidden) return;
+  try { pintarObservatorio(await api("/api/observatorio")); pintarMovimiento(); } catch(e){}
+}
+$("btnHoraGps").onclick = async () => { try { const r = await api("/api/gps/hora", {}); aviso(r.mensaje, !r.ok); } catch(e){ aviso(e.message, true); } };
+$("btnCero").onclick = async () => { try { await api("/api/modulo/cero", {}); const r = await api("/api/config"); cfg = r.config; aviso("Inclinación puesta a cero."); refrescarObservatorio(); } catch(e){ aviso(e.message, true); } };
+
+/* ---------- ajustes del observatorio ---------- */
+let reglasEdit = [];
+function opcionesPuertoSensor(sel, elegido){
+  const ops = [["", "Ninguno"], ["SIMULADOR", "Simulador"]].concat(puertos.map(p => [p.puerto, p.puerto + " · " + p.descripcion]));
+  if (elegido && !ops.some(o => o[0] === elegido)) ops.push([elegido, elegido]);
+  $(sel).innerHTML = ops.map(([v, t]) => `<option value="${esc(v)}" ${v === elegido ? "selected" : ""}>${esc(T(t))}</option>`).join("");
+}
+function pintarReglas(){
+  const dest = $("ajReglas");
+  if (!reglasEdit.length){ dest.innerHTML = `<p class="sub">${esc(T("Sin acciones."))}</p>`; return; }
+  dest.innerHTML = reglasEdit.map((r, n) => `<div class="regla-auto" data-n="${n}">
+    <div class="campo" style="margin:0"><label for="rs${n}">${esc(T("Cuándo"))}</label><select id="rs${n}" data-campo="suceso">${Object.entries(SUCESOS).map(([k, t]) => `<option value="${k}" ${k === r.suceso ? "selected" : ""}>${esc(T(t))}</option>`).join("")}</select></div>
+    <div class="campo" style="margin:0"><label for="rd${n}">${esc(T("Minutos (+/−)"))}</label><input type="number" id="rd${n}" data-campo="desfase_min" min="-600" max="600" value="${r.desfase_min}"></div>
+    <div class="campo" style="margin:0"><label for="ra${n}">${esc(T("Qué hacer"))}</label><select id="ra${n}" data-campo="accion">${Object.entries(ACCIONES).map(([k, t]) => `<option value="${k}" ${k === r.accion ? "selected" : ""}>${esc(T(t))}</option>`).join("")}</select></div>
+    <button class="btn-mini" type="button" data-quitar="${n}" aria-label="${esc(T("Quitar acción {n}", {n: n + 1}))}">✕</button></div>`).join("");
+}
+$("ajReglas").addEventListener("change", ev => {
+  const fila = ev.target.closest(".regla-auto"), campo = ev.target.dataset.campo; if (!fila || !campo) return;
+  const r = reglasEdit[+fila.dataset.n]; r[campo] = campo === "desfase_min" ? Math.round(+ev.target.value || 0) : ev.target.value;
+});
+$("ajReglas").addEventListener("click", ev => {
+  const b = ev.target.closest("[data-quitar]"); if (!b) return;
+  reglasEdit.splice(+b.dataset.quitar, 1); pintarReglas();
+});
+$("ajReglaNueva").onclick = () => { reglasEdit.push({suceso: "fin_nautico", desfase_min: 0, accion: "encendido"}); pintarReglas(); };
+function cargarAjustesObservatorio(){
+  const u = cfg.ubicacion;
+  $("ajUbiGps").checked = u.desde_gps; $("ajLat").value = u.lat || ""; $("ajLon").value = u.lon || ""; $("ajAlt").value = u.alt || "";
+  opcionesPuertoSensor("ajGpsPuerto", cfg.gps.puerto); $("ajGpsBaudios").value = String(cfg.gps.baudios); $("ajGpsHora").checked = cfg.gps.ajustar_hora;
+  opcionesPuertoSensor("ajModPuerto", cfg.modulo.puerto); $("ajModUmbral").value = cfg.modulo.umbral_mg; $("ajModEje").value = cfg.modulo.eje;
+  $("ajAuto").checked = cfg.automatizacion.activo; reglasEdit = JSON.parse(JSON.stringify(cfg.automatizacion.reglas)); pintarReglas();
+  const q = cfg.mqtt;
+  $("ajMqtt").checked = q.activo; $("ajMqttServidor").value = q.servidor; $("ajMqttPuerto").value = q.puerto;
+  $("ajMqttUsuario").value = q.usuario; $("ajMqttClave").value = q.clave; $("ajMqttPrefijo").value = q.prefijo;
+  $("ajMqttIntervalo").value = q.intervalo_s; $("ajMqttHA").checked = q.home_assistant;
+  $("ajActualizaciones").checked = cfg.actualizaciones.comprobar; $("ajVigilante").checked = cfg.vigilante.activo;
+  api("/api/observatorio").then(o => {
+    $("ajMqttEstado").textContent = !o.mqtt.activo ? "" : o.mqtt.conectado ? T("Conectado al servidor MQTT.") : T("Sin conexión con el servidor MQTT: {e}", {e: o.mqtt.error || "…"});
+    pintarEstadoAct(o.actualizaciones);
+  }).catch(() => {});
+}
+function pintarEstadoAct(ac){
+  if (!ac) return;
+  $("ajActEstado").textContent = ac.error ? T("No se pudo comprobar (sin internet o repositorio privado).")
+    : ac.hay_nueva ? T("Hay una versión nueva (compilación {n}).", {n: ac.ultima})
+    : ac.comprobado ? T("Tienes la última versión.") : "";
+}
+$("ajComprobarAct").onclick = async () => { try { pintarEstadoAct(await api("/api/actualizaciones", {})); } catch(e){ aviso(e.message, true); } };
+function leerAjustesObservatorio(num){
+  return {
+    ubicacion: {desde_gps: $("ajUbiGps").checked, lat: num("ajLat", 0), lon: num("ajLon", 0), alt: num("ajAlt", 0)},
+    gps: {puerto: $("ajGpsPuerto").value, baudios: +$("ajGpsBaudios").value, ajustar_hora: $("ajGpsHora").checked},
+    modulo: {puerto: $("ajModPuerto").value, umbral_mg: num("ajModUmbral", 50), eje: $("ajModEje").value},
+    automatizacion: {activo: $("ajAuto").checked, reglas: reglasEdit},
+    mqtt: {activo: $("ajMqtt").checked, servidor: $("ajMqttServidor").value.trim(), puerto: Math.round(num("ajMqttPuerto", 1883)),
+           usuario: $("ajMqttUsuario").value, clave: $("ajMqttClave").value, prefijo: $("ajMqttPrefijo").value.trim() || "sv241",
+           intervalo_s: Math.round(num("ajMqttIntervalo", 10)), home_assistant: $("ajMqttHA").checked},
+    actualizaciones: {comprobar: $("ajActualizaciones").checked},
+    vigilante: {activo: $("ajVigilante").checked},
+  };
+}
 
 /* ---------- editor de secuencias ---------- */
 let secEdit = null;
@@ -1101,7 +1466,8 @@ async function iniciar(){
   ponerIdioma(cfg.idioma || "es");
   $("pieInfo").textContent = "v" + info.version;
   enrutar();
-  await refrescar(); pintarGrafica(); pintarEventos();
+  await refrescar(); pintarGrafica(); pintarEventos(); refrescarObservatorio();
+  window._intObs = setInterval(refrescarObservatorio, 3000);
   window._intRefresco = setInterval(refrescar, 2000);
   window._intGrafica = setInterval(() => { if (!$("vistaPanel").hidden){ pintarGrafica(); pintarEventos(); } }, 10000);
 }

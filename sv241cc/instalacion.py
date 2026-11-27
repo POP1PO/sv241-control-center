@@ -139,7 +139,7 @@ def desinstalar() -> None:
         except OSError:
             pass
     if instalado_aqui():
-        subprocess.Popen(f'cmd /c ping -n 4 127.0.0.1 >nul & rmdir /s /q "{CARPETA}"', shell=True,
+        subprocess.Popen(f'cmd /c ping -n 7 127.0.0.1 >nul & rmdir /s /q "{CARPETA}"', shell=True,
                          close_fds=True, creationflags=_SIN_VENTANA | getattr(subprocess, "DETACHED_PROCESS", 0))
 
 

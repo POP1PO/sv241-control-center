@@ -69,6 +69,26 @@ Las opciones de N.I.N.A. que se usan son --profileid, --sequencefile y --runsequ
 La secuencia que conecta el equipo se crea dentro de N.I.N.A.; algunos usuarios usan para ello el
 plugin «Connector».
 
+## Observatorio (ideas tomadas del PrimaLuceLab EAGLE)
+
+Panel › tarjeta **Observatorio** y Ajustes › **Observatorio** / **Domótica**:
+
+- **Sol y crepúsculos**: con tu ubicación (escrita a mano o del GPS) calcula la puesta de sol y
+  los crepúsculos civil, náutico y astronómico de la noche.
+- **Acciones automáticas**: «al acabar el crepúsculo civil → secuencia de encendido», «al salir
+  el sol → secuencia de apagado», activar el calentador, abrir N.I.N.A.… con minutos de desfase.
+- **GPS** (VK-172 u otro NMEA por USB): posición, altitud, satélites, mapa de la ubicación y
+  ajuste de la hora de Windows (necesita abrir el programa como administrador).
+- **Módulo de inclinación y movimiento** (ESP32 + MPU6050, firmware en
+  `firmware/modulo_sensores`): inclinación del tubo y detector de golpes que no confunde el
+  seguimiento ni los GoTo de la montura con un golpe. Gráfica logarítmica de los últimos 10 min.
+- **MQTT** para domótica (Home Assistant, Node-RED): publica el estado y acepta órdenes; con
+  Home Assistant los sensores e interruptores aparecen solos.
+- **Vigilante**: si el programa se cierra por un error o se cuelga, se vuelve a abrir solo.
+- **Aviso de versión nueva** en el panel (solo funciona si el repositorio es público).
+
+Para probarlo sin hardware, elige «Simulador» como puerto del GPS y del módulo.
+
 ## Secuencias de encendido y apagado
 
 Al arrancar el programa y conectar con el SV241, se ejecuta la **secuencia de encendido**:
@@ -85,9 +105,6 @@ Los pasos, el orden y las esperas se cambian en Ajustes › Secuencias. La de en
 puede ejecutar cuando N.I.N.A. conecte el Switch Alpaca (opción en Ajustes). Las dos secuencias se
 pueden lanzar con los botones del panel o desde N.I.N.A. con los interruptores 16 y 17, por
 ejemplo al final de la sesión.
-
-Con el SV241 real, las secuencias solo funcionan después de permitir las órdenes (ver el apartado
-siguiente).
 
 ## Protocolo
 

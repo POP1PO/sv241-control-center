@@ -18,10 +18,24 @@ import time
 from . import dispositivo as D
 from . import nina
 from . import protocolo as P
+from . import solar
+from .sensores import Sensores
 from .config import Config, NOMBRES_CANALES, carpeta_datos
 from .i18n import _
 
 log = logging.getLogger("sv241")
+
+NOMBRES_SUCESOS = {
+    "puesta_sol": "Puesta de sol", "fin_civil": "Fin del crepúsculo civil",
+    "fin_nautico": "Fin del crepúsculo náutico", "fin_astronomico": "Fin del crepúsculo astronómico",
+    "inicio_astronomico": "Inicio del crepúsculo astronómico", "inicio_nautico": "Inicio del crepúsculo náutico",
+    "inicio_civil": "Inicio del crepúsculo civil", "salida_sol": "Salida del sol",
+}
+NOMBRES_ACCIONES = {
+    "encendido": "secuencia de encendido", "apagado": "secuencia de apagado",
+    "calentador_on": "activar el calentador automático", "calentador_off": "desactivar el calentador automático",
+    "nina": "abrir N.I.N.A.",
+}
 
 A_MAGNUS, B_MAGNUS = 17.62, 243.12   # constantes de Magnus (agua, -45..60 °C)
 
@@ -56,6 +70,10 @@ class Servicio:
         self._cancelar_secuencia = threading.Event()
         self._secuencia_inicio_hecha = False
         self._inicio_listo = threading.Event()   # equipo encendido tras arrancar (o no habia nada que hacer)
+        self.sensores = Sensores(cfg, self.evento)
+        self._auto_hechas: set[str] = set()
+        self._auto_ultima = time.time()
+        self._noche_cache: tuple[float, tuple, dict] | None = None
         self.carpeta_registros = carpeta_datos() / "registros"
         self.carpeta_registros.mkdir(exist_ok=True)
 
@@ -68,6 +86,8 @@ class Servicio:
     def iniciar(self) -> None:
         self._hilo = threading.Thread(target=self._bucle, name="sv241-servicio", daemon=True)
         self._hilo.start()
+        self.sensores.aplicar()
+        threading.Thread(target=self._bucle_automatico, name="sv241-sol", daemon=True).start()
         if self.cfg["nina"]["abrir_al_iniciar"]:
             threading.Thread(target=self._abrir_nina_tras_inicio, name="abrir-nina", daemon=True).start()
 
@@ -93,6 +113,7 @@ class Servicio:
     def parar(self) -> None:
         self._parar.set()
         self._despertar.set()
+        self.sensores.parar()
         if self._hilo:
             self._hilo.join(timeout=5)
         self._cerrar()
@@ -290,6 +311,62 @@ class Servicio:
         self._integral = 0.0
         self.evento(_("Calentador automático {estado}", estado=_("activado" if activo else "desactivado")))
         self._despertar.set()
+
+    # ------------------------------------------------------------ Sol y automatización
+    def noche(self) -> dict | None:
+        """Crepúsculos de la noche en curso (se recalcula cada 10 minutos)."""
+        ub = self.sensores.ubicacion()
+        if ub is None:
+            return None
+        clave = (round(ub[0], 2), round(ub[1], 2))
+        if self._noche_cache and self._noche_cache[1] == clave and time.time() - self._noche_cache[0] < 600:
+            return self._noche_cache[2]
+        n = solar.noche(ub[0], ub[1])
+        n["lat"], n["lon"] = ub[0], ub[1]
+        n["fuente"] = "gps" if self.cfg["ubicacion"]["desde_gps"] and self.sensores.gps.datos()["fijo"] else "manual"
+        self._noche_cache = (time.time(), clave, n)
+        return n
+
+    def proximas_acciones(self) -> list[dict]:
+        n = self.noche()
+        if not n:
+            return []
+        res = []
+        for r in self.cfg["automatizacion"]["reglas"]:
+            ts = n["sucesos"].get(r["suceso"])
+            if ts:
+                res.append({**r, "t": ts + r["desfase_min"] * 60})
+        return sorted(res, key=lambda x: x["t"])
+
+    def _bucle_automatico(self) -> None:
+        while not self._parar.wait(20):
+            try:
+                ahora = time.time()
+                if self.cfg["automatizacion"]["activo"]:
+                    for a in self.proximas_acciones():
+                        clave = f"{a['suceso']}|{a['accion']}|{int(a['t'] // 60)}"
+                        if self._auto_ultima < a["t"] <= ahora and clave not in self._auto_hechas:
+                            self._auto_hechas.add(clave)
+                            self._accion_automatica(a)
+                self._auto_ultima = ahora
+                if len(self._auto_hechas) > 200:
+                    self._auto_hechas.clear()
+            except Exception as e:
+                log.warning("automatización: %s", e)
+
+    def _accion_automatica(self, a: dict) -> None:
+        self.evento(_("Automático ({s}): {a}", s=_(NOMBRES_SUCESOS[a["suceso"]]), a=_(NOMBRES_ACCIONES[a["accion"]])))
+        try:
+            if a["accion"] in ("encendido", "apagado"):
+                self.iniciar_secuencia(a["accion"])
+            elif a["accion"] == "calentador_on":
+                self.fijar_calentador_auto(True)
+            elif a["accion"] == "calentador_off":
+                self.fijar_calentador_auto(False)
+            elif a["accion"] == "nina":
+                self.abrir_nina()
+        except Exception as e:
+            self.evento(_("La acción automática falló: {e}", e=e), "error")
 
     # ------------------------------------------------------------ secuencias
     def _aplicar_paso(self, canal: int, valor: float) -> None:

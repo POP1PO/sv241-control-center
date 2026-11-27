@@ -30,9 +30,11 @@ class ErrorPeticion(Exception):
 
 
 class ServidorWeb:
-    def __init__(self, servicio: Servicio, alpaca=None, al_salir=None):
+    def __init__(self, servicio: Servicio, alpaca=None, al_salir=None, mqtt=None, actualizaciones=None):
         self.servicio = servicio
         self.alpaca = alpaca
+        self.mqtt = mqtt
+        self.actualizaciones = actualizaciones
         self.al_salir = al_salir or (lambda: None)
         self.httpd: ThreadingHTTPServer | None = None
         self.inicio = time.time()
@@ -76,6 +78,20 @@ class ServidorWeb:
                 return {"eventos": list(s.eventos)[-80:]}
             if ruta == "/api/programa":
                 return self.programa()
+            if ruta == "/api/salud":
+                return {"ok": True}
+            if ruta == "/api/observatorio":
+                return {
+                    **s.sensores.datos(),
+                    "noche": s.noche(),
+                    "acciones": s.proximas_acciones(),
+                    "automatizacion": cfg["automatizacion"]["activo"],
+                    "mqtt": {"activo": cfg["mqtt"]["activo"], "conectado": bool(self.mqtt and self.mqtt.conectado),
+                             "error": self.mqtt.error if self.mqtt else ""},
+                    "actualizaciones": dict(self.actualizaciones.estado) if self.actualizaciones else None,
+                }
+            if ruta == "/api/movimiento":
+                return s.sensores.grafica_movimiento()
         else:
             if ruta == "/api/config":
                 antes = cfg.copia()
@@ -85,10 +101,28 @@ class ServidorWeb:
                     return (c["web"]["puerto"], c["web"]["solo_este_pc"], c["alpaca"]["activo"],
                             c["alpaca"]["puerto"], c["alpaca"]["solo_este_pc"], c["alpaca"]["discovery"])
                 reiniciar = servidores(antes) != servidores(nuevo)
+                if (antes["gps"], antes["modulo"]["puerto"], antes["modulo"]["baudios"]) != \
+                        (nuevo["gps"], nuevo["modulo"]["puerto"], nuevo["modulo"]["baudios"]):
+                    s.sensores.aplicar()
+                if antes["mqtt"] != nuevo["mqtt"] and self.mqtt:
+                    self.mqtt.reiniciar()
                 if cambio_conexion:
                     s.evento(_("Puerto cambiado a {p}: reconectando", p=nuevo['puerto']))
                     s.reconectar()
                 return {"config": nuevo, "reiniciar_app": reiniciar}
+            if ruta == "/api/gps/hora":
+                r = s.sensores.ajustar_hora()
+                s.evento(r["mensaje"], "info" if r["ok"] else "aviso")
+                return r
+            if ruta == "/api/modulo/cero":
+                v = s.sensores.poner_cero()
+                if v is None:
+                    raise ErrorPeticion(_("El módulo de sensores no está enviando datos"))
+                return {"ok": True, "cero": v}
+            if ruta == "/api/actualizaciones":
+                if not self.actualizaciones:
+                    raise ErrorPeticion(_("No disponible"))
+                return self.actualizaciones.comprobar()
             if ruta == "/api/probar":
                 return s.probar_puerto(self._req(cuerpo, "puerto"))
             if ruta == "/api/reconectar":

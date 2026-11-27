@@ -29,9 +29,11 @@ import webbrowser
 from sv241cc import AUTOR, NOMBRE_APP, VERSION
 from sv241cc import i18n
 from sv241cc import instalacion as inst
+from sv241cc.actualizaciones import Actualizaciones
 from sv241cc.alpaca import ServidorAlpaca
 from sv241cc.config import Config, carpeta_datos
 from sv241cc.dispositivo import HAY_PYSERIAL, PUERTO_SIMULADOR
+from sv241cc.mqtt import ClienteMQTT
 from sv241cc.servicio import Servicio
 from sv241cc.web import ServidorWeb
 
@@ -58,6 +60,52 @@ def ip_local() -> str | None:
             return s.getsockname()[0]
     except OSError:
         return None
+
+
+def vigilar(cfg, log) -> int:
+    """Proceso vigilante (solo en el .exe): arranca el programa como proceso hijo y lo
+    vuelve a abrir si se cierra con error o deja de responder. Un cierre normal
+    (botón «Cerrar el programa», Desinstalar) termina también el vigilante."""
+    import subprocess
+    import urllib.request
+
+    args = [a for a in sys.argv[1:]]
+    url = f"http://127.0.0.1:{cfg['web']['puerto']}/api/salud"
+    reinicios: list[float] = []
+    while True:
+        hijo = subprocess.Popen([sys.executable, *args, "--trabajador"])
+        args = [a for a in args if a != "--panel"]      # el panel solo se abre la primera vez
+        inicio, fallos = time.time(), 0
+        while True:
+            try:
+                codigo = hijo.wait(timeout=15)
+                break
+            except subprocess.TimeoutExpired:
+                pass
+            if time.time() - inicio < 90:           # tiempo para arrancar
+                continue
+            try:
+                with urllib.request.urlopen(url, timeout=10) as r:
+                    r.read()
+                fallos = 0
+            except Exception:
+                fallos += 1
+                log.warning("Vigilante: el programa no responde (%d)", fallos)
+                if fallos >= 4:                     # un minuto sin responder
+                    log.error("Vigilante: el programa se ha colgado; se vuelve a abrir")
+                    hijo.kill()
+                    hijo.wait()
+                    codigo = -1
+                    break
+        if codigo == 0:
+            return 0
+        ahora = time.time()
+        reinicios = [t for t in reinicios if ahora - t < 600] + [ahora]
+        if len(reinicios) > 5:
+            log.error("Vigilante: demasiados cierres seguidos; se deja de reintentar")
+            return 1
+        log.warning("Vigilante: el programa se cerró (código %s); se vuelve a abrir", codigo)
+        time.sleep(5)
 
 
 def main() -> int:
@@ -90,6 +138,10 @@ def main() -> int:
         log.info("Ya estaba en marcha: %s", url)
         return 0
 
+    if inst.FROZEN and inst.es_windows() and cfg["vigilante"]["activo"] and "--trabajador" not in arg:
+        log.info("Vigilante en marcha")
+        return vigilar(cfg, log)
+
     if "--simulador" in sys.argv:
         cfg.actualizar({"puerto": PUERTO_SIMULADOR})
     if not HAY_PYSERIAL and cfg["puerto"].upper() != PUERTO_SIMULADOR:
@@ -99,7 +151,9 @@ def main() -> int:
     servicio = Servicio(cfg)
     alpaca = ServidorAlpaca(servicio, cfg["web"]["puerto"]) if cfg["alpaca"]["activo"] else None
     parar = threading.Event()
-    web = ServidorWeb(servicio, alpaca, al_salir=parar.set)
+    mqtt = ClienteMQTT(cfg, servicio)
+    actualizaciones = Actualizaciones(cfg)
+    web = ServidorWeb(servicio, alpaca, al_salir=parar.set, mqtt=mqtt, actualizaciones=actualizaciones)
 
     try:
         web.iniciar()
@@ -115,6 +169,8 @@ def main() -> int:
                       cfg["alpaca"]["puerto"], e)
             alpaca = None
     servicio.iniciar()
+    mqtt.start()
+    actualizaciones.start()
 
     log.info("Panel: %s", url)
     ip = ip_local()
@@ -131,6 +187,8 @@ def main() -> int:
         time.sleep(0.5)
 
     log.info("Cerrando…")
+    mqtt.parar()
+    actualizaciones.parar()
     servicio.parar()
     if alpaca:
         alpaca.parar()
