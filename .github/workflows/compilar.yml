@@ -1,0 +1,35 @@
+# Crea SV241ControlCenter.exe para Windows y lo publica en "Releases".
+name: Compilar SV241 Control Center
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  programa:
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Crear SV241ControlCenter.exe
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install pyserial pyinstaller
+          pyinstaller --onefile --noconsole --name SV241ControlCenter --add-data "sv241cc/static;sv241cc/static" sv241_control_center.py
+
+      - name: Publicar el .exe en Releases
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete control-center-ultimo --cleanup-tag --yes || true
+          gh release create control-center-ultimo dist/SV241ControlCenter.exe \
+            --target "$GITHUB_SHA" \
+            --title "SV241 Control Center para Windows (compilación ${GITHUB_RUN_NUMBER})" \
+            --notes "Driver ASCOM Alpaca y panel web para el SVBONY SV241 Pro. Doble clic: se instala solo, arranca con Windows en segundo plano y N.I.N.A. lo detecta. Español / English. Compilado automáticamente desde ${GITHUB_SHA::7}."
