@@ -13,6 +13,35 @@ Autor: **Roberto Ferrando**
 
 ---
 
+## Capturas
+
+Capturas del programa funcionando en modo simulador (sin la caja conectada).
+
+**Panel principal**: sensores, salidas, secuencias, regulables, calentador automático e historial.
+
+<img src="docs/capturas/panel.png" alt="Panel principal de SV241 Control Center">
+
+<table>
+<tr>
+<td width="72%"><b>Modo nocturno rojo</b>, para no perder la adaptación a la oscuridad.<br><img src="docs/capturas/panel-nocturno.png" alt="Panel en modo nocturno rojo"></td>
+<td width="28%"><b>En el móvil</b><br><img src="docs/capturas/movil.png" alt="Panel en el móvil"></td>
+</tr>
+</table>
+
+**Asistente de primer inicio**: elige el puerto COM; el CH340 del SV241 aparece marcado.
+
+<img src="docs/capturas/asistente.png" alt="Asistente de primer inicio">
+
+**Ajustes › Secuencias**: encendido y apagado en orden, con esperas entre pasos.
+
+<img src="docs/capturas/ajustes-secuencias.png" alt="Ajustes de las secuencias de encendido y apagado">
+
+**En N.I.N.A.** (Equipo › Interruptor): el SV241 aparece como «SV241 Pro», con las salidas con sus nombres y los sensores.
+
+<img src="docs/capturas/nina-switch.png" alt="SV241 Pro conectado como interruptor en N.I.N.A.">
+
+---
+
 ## Índice
 
 1. [Para qué sirve](#para-qué-sirve)

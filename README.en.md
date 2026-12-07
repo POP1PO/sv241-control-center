@@ -13,6 +13,36 @@ Author: **Roberto Ferrando**
 
 ---
 
+## Screenshots
+
+Screenshots of the program running in simulator mode (no box connected). The interface is shown in
+Spanish; it can be switched to English.
+
+**Main panel**: sensors, outputs, sequences, adjustable outputs, automatic heater and history.
+
+<img src="docs/capturas/panel.png" alt="SV241 Control Center main panel">
+
+<table>
+<tr>
+<td width="72%"><b>Red night mode</b>, to keep your dark adaptation.<br><img src="docs/capturas/panel-nocturno.png" alt="Panel in red night mode"></td>
+<td width="28%"><b>On a phone</b><br><img src="docs/capturas/movil.png" alt="Panel on a phone"></td>
+</tr>
+</table>
+
+**First-run wizard**: pick the COM port; the SV241's CH340 is highlighted.
+
+<img src="docs/capturas/asistente.png" alt="First-run wizard">
+
+**Settings › Sequences**: power on and off in order, with waits between steps.
+
+<img src="docs/capturas/ajustes-secuencias.png" alt="Power-on and power-off sequence settings">
+
+**In N.I.N.A.** (Equipment › Switch): the SV241 shows up as "SV241 Pro", with named outputs and sensors.
+
+<img src="docs/capturas/nina-switch.png" alt="SV241 Pro connected as a switch in N.I.N.A.">
+
+---
+
 ## Contents
 
 1. [What it is for](#what-it-is-for)
